@@ -71,13 +71,21 @@ function routineBlock(step, ctx) {
   const idx = days.findIndex((x) => x.day.id === ctx.day.id);
   const prev = idx > 0 ? days[idx - 1] : null;
   let recall = null;
+  const weekNo = (ctx.week && ctx.week.number) || (ctx.course.weeks[0].number);
   if (prev) {
-    const ls = prev.day.steps.find((s) => s.type === 'listen' && s.items && s.items.length)
-      || prev.day.steps.find((s) => s.type === 'staffListen' && s.notes && s.notes.length);
-    if (ls) {
-      recall = ls.type === 'listen'
-        ? { label: ls.items[0].label, notes: ls.items[0].notes }
-        : { label: '지난 시간의 짧은 악보', notes: ls.notes.map((m) => ({ midi: m, beats: 0.9 })) };
+    const staffLs = prev.day.steps.find((s) => s.type === 'staffListen' && s.notes && s.notes.length);
+    const listenLs = prev.day.steps.find((s) => s.type === 'listen' && s.items && s.items.length);
+    if (staffLs && weekNo >= 3) {
+      recall = { label: '지난 시간의 짧은 악보', notes: staffLs.notes.map((m) => ({ midi: m, beats: 0.9 })) };
+    } else if (listenLs) {
+      const inC4G4 = listenLs.items
+        .filter((it) => (it.notes || []).length > 1 && it.notes.every((x) => x.midi == null || (x.midi >= 60 && x.midi <= 67)))
+        .sort((a, b) => b.notes.length - a.notes.length)[0];
+      const inRange = listenLs.items.find((it) => (it.notes || []).every((x) => x.midi == null || (x.midi >= 60 && x.midi <= 72)));
+      const item = inC4G4 || inRange || listenLs.items[listenLs.items.length - 1];
+      recall = { label: item.label, notes: item.notes };
+    } else if (staffLs) {
+      recall = { label: '지난 시간의 짧은 악보', notes: staffLs.notes.map((m) => ({ midi: m, beats: 0.9 })) };
     }
   }
   if (recall) {
@@ -91,7 +99,6 @@ function routineBlock(step, ctx) {
       h('span', { class: 'routine-label', text: '② 지난 시간 떠올리기' }),
       h('b', { text: `${prev.week.number}주차 Day ${prev.day.number} · ${recall.label}` })
     ), playBtn);
-    const weekNo = ctx.week ? ctx.week.number : ctx.course.weeks[0].number;
     if (weekNo >= 3) {
       const midis = recall.notes.filter((x) => x.midi != null).map((x) => x.midi);
       if (midis.length) row.append(h('div', { class: 'routine-staff' }, staffPreview(midis.slice(0, 6))));
@@ -103,7 +110,6 @@ function routineBlock(step, ctx) {
     body.append(row);
   }
 
-  const weekNo = (ctx.week && ctx.week.number) || (ctx.course.weeks[0].number);
   const song = repertoireForWeek(weekNo);
   const songRow = h('div', { class: 'routine-song' });
   const songBtn = h('button', { class: 'btn ghost btn-sm', type: 'button' }, '연습곡 열기');

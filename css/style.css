@@ -1404,12 +1404,15 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .routine-check.on{border-color:#CBDCC6;background:#F1F7EF;color:#4E7154}
 .routine-check.on i{background:#7F9C82;border-color:#6E9473}
 .routine-check.on i::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#fff;font-weight:800}
-.routine-recall,.routine-song{display:flex;flex-direction:column;gap:5px;padding-top:8px;border-top:1px dashed var(--line-soft)}
+.routine-recall,.routine-song{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;padding-top:8px;border-top:1px dashed var(--line-soft)}
+.routine-recall .rr-head,.routine-song .rr-head{grid-column:1;grid-row:1}
+.routine-recall > .btn,.routine-song > .btn{grid-column:2;grid-row:1;margin-top:0;white-space:nowrap}
+.routine-recall .routine-staff,.routine-recall .routine-rhythm{grid-column:1/-1;grid-row:2}
 .rr-head{display:flex;flex-direction:column;gap:1px}
 .rr-head b{font-size:11.5px;font-weight:800;color:var(--ink)}
 .routine-recall .btn,.routine-song .btn{align-self:flex-start;margin-top:2px}
 .routine-staff .staff-wrap{max-width:100%;padding:2px 4px 0;background:#FFFDF9;border:1px solid var(--line-soft);border-radius:10px}
-.routine-staff .staff-svg{max-height:108px}
+.routine-staff .staff-svg{max-height:92px}
 .routine-rhythm{margin-top:2px}
 .routine-rhythm .rhythm-strip{background:#FFFDF9}
 .routine-skip{font-size:10px;color:var(--ink-faint);margin-top:2px}
