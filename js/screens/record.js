@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { h, ICON, fmtDateKo } from '../ui.js';
-import { audio, noteLabel } from '../audio.js';
+import { audio, noteLabel, fullNoteName } from '../audio.js';
 import { staffPreview } from '../staff.js';
 
 export function renderRecord(root, ctx) {
@@ -140,22 +140,32 @@ export function renderRecord(root, ctx) {
   ));
   if (store.compositions.length) {
     const list = h('div', { class: 'song-list' });
+    const sourceLabel = {
+      staff: '오선 악보', rhythm4: '리듬곡', rhythm: '리듬', length: '짧고 긴 소리',
+      hands: '두 손 연주', chord: '화음', expression: '표현', recital: '첫 연주회', composer: '', week2: '',
+    };
     store.compositions.forEach((comp) => {
       let playing = false;
       const playBtn = h('button', { class: 'song-play', type: 'button', 'aria-label': '재생' }, h('span', { html: ICON.play }));
       const titleEl = h('div', { class: 'song-title', text: comp.title });
       const isStaff = comp.source === 'staff';
       const foundDay = comp.dayId ? findDay(comp.dayId) : null;
+      const label = sourceLabel[comp.source] != null ? sourceLabel[comp.source] : '';
       const metaText = [
         foundDay ? `${foundDay.week.number}주차 Day ${foundDay.day.number}` : null,
         fmtDateKo(comp.at),
+        label || null,
         isStaff ? '오선 악보' : `${comp.notes.length}개 소리`,
       ].filter(Boolean).join(' · ');
       const meta = h('div', { class: 'song-meta', text: metaText });
       const delBtn = h('button', { class: 'song-del', type: 'button', text: '삭제' });
-      const card = h('div', { class: 'song-card' + (isStaff ? ' has-staff' : '') },
+      const card = h('div', { class: 'song-card' + (isStaff ? ' has-staff' : '') + (comp.source === 'recital' ? ' is-recital' : '') },
         h('div', { class: 'song-top' }, playBtn, h('div', { style: { flex: '1', minWidth: '0' } }, titleEl, meta), delBtn)
       );
+
+      if (comp.drawing) {
+        card.append(h('div', { class: 'song-drawing' }, h('img', { src: comp.drawing, alt: `${comp.title} 그림` })));
+      }
 
       if (isStaff) {
         const preview = staffPreview(comp.notes.filter((n) => !n.rest).map((n) => n.midi));
@@ -164,7 +174,12 @@ export function renderRecord(root, ctx) {
 
       const notesRow = h('div', { class: 'song-notes' });
       comp.notes.forEach((n) => {
-        notesRow.append(h('span', { class: 'song-note' + (n.rest ? ' rest' : ''), text: n.rest ? '쉼' : noteLabel(n.midi, store.settings.noteStyle) }));
+        const text = n.rest
+          ? '쉼'
+          : (Array.isArray(n.midis) && n.midis.length
+            ? n.midis.map((m) => fullNoteName(m, store.settings.noteStyle)).join('+')
+            : noteLabel(n.midi, store.settings.noteStyle));
+        notesRow.append(h('span', { class: 'song-note' + (n.rest ? ' rest' : '') + (Array.isArray(n.midis) && n.midis.length > 1 ? ' chord' : ''), text }));
       });
       card.append(notesRow);
 
@@ -179,9 +194,13 @@ export function renderRecord(root, ctx) {
         audio.stopAll();
         playing = true;
         playBtn.innerHTML = ICON.stop;
-        const steps = comp.notes.map((n) => ({ midi: n.rest ? null : n.midi, beats: n.beats, rest: n.rest }));
+        const steps = comp.notes.map((n) => (n.rest
+          ? { rest: true, beats: n.beats }
+          : (Array.isArray(n.midis) && n.midis.length
+            ? { midis: n.midis, beats: n.beats }
+            : { midi: n.midi, beats: n.beats })));
         audio.sequence(steps, {
-          bpm: 92,
+          bpm: comp.bpm || 92,
           onStep: (i) => {
             const t = card.querySelectorAll('.song-note')[i];
             if (t) { t.classList.add('now'); setTimeout(() => t.classList.remove('now'), 240); }
@@ -214,15 +233,24 @@ export function renderRecord(root, ctx) {
     root.append(list);
     root.append(h('p', { class: 'tiny muted mt-8', text: '▶ 를 누르면 다시 들을 수 있어요. 오선 악보는 악보 그대로 남아 있어요.' }));
   } else {
-    root.append(h('div', { class: 'empty-state' }, h('div', { class: 'es-ic', text: '🎵' }), '아직 만든 곡이 없어요.', h('br'), 'Day 7에서 첫 곡을 만들면 여기에 저장돼요.'));
+    root.append(h('div', { class: 'empty-state' }, h('div', { class: 'es-ic', text: '🎵' }), '아직 만든 곡이 없어요.', h('br'), '수업에서 만든 리듬과 곡이 여기에 저장돼요.'));
   }
+
+  /* ---------- 5주차 예고 ---------- */
+  root.append(h('div', { class: 'section-title' }, h('h2', { text: '다음엔 무엇을 배울까요' })));
+  root.append(h('div', { class: 'next-card' },
+    h('div', { class: 'tiny', style: { fontWeight: '800', color: '#4F6653' }, text: '5주차 예고' }),
+    h('h3', { style: { marginTop: '4px' }, text: '왼손과 낮은음자리표' }),
+    h('p', { class: 'step-p', style: { marginTop: '8px', fontSize: '14px' }, text: '왼손으로 낮은 음역을 탐색하고, 왼손의 기준음 C3와 낮은음자리표를 배워요. 지금까지 읽은 높은음자리표 악보와 리듬이 왼손 위에서 다시 만나요.' })
+  ));
 
   /* ---------- 마무리 소감 ---------- */
   root.append(h('div', { class: 'section-title' }, h('h2', { text: '마무리 소감' })));
   if (store.reflections.length) {
     const list = h('div', { class: 'rec-list' });
     store.reflections.forEach((r) => {
-      const found = findDay(r.dayId);
+      const baseId = String(r.dayId || '').split('#')[0];
+      const found = findDay(baseId);
       list.append(h('div', { class: 'reflect-item' },
         h('div', { class: 'reflect-q', text: `${found ? `${found.week.number}주차 · Day ${found.day.number}` : ''} · ${r.question}` }),
         h('div', { class: 'reflect-a', text: r.answer }),

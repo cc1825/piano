@@ -1,10 +1,12 @@
 import { week1 } from './week1.js';
 import { week2 } from './week2.js';
+import { week3 } from './week3.js';
+import { week4 } from './week4.js';
 
 export const COURSE = {
   id: 'piano-first-steps',
   title: '피아노 첫걸음',
-  weeks: [week1, week2],
+  weeks: [week1, week2, week3, week4],
 };
 
 /** 주차와 상관없이 모든 날을 순서대로 */

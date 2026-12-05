@@ -26,6 +26,9 @@ export function createKeyboard({
   labels = true,
   blackLabels = false,
   onKey = null,
+  poly = false,
+  onPress = null,
+  onRelease = null,
   ariaLabel = '피아노 건반',
 } = {}) {
   const el = document.createElement('div');
@@ -43,10 +46,12 @@ export function createKeyboard({
   let hintMidi = null;
   let pressed = false;
   let keyWidth = 40;
+  const pointers = new Map(); // pointerId → midi (여러 손가락 동시에)
 
   function build() {
     inner.innerHTML = '';
     keyMap.clear();
+    pointers.clear();
     const { octaves: oc, startMidi: s } = range;
     const whiteCount = oc * 7 + 1;
     const blackWidth = (100 / whiteCount) * 0.56;
@@ -175,10 +180,23 @@ export function createKeyboard({
     k._lt = setTimeout(() => k.classList.remove('is-active'), ms);
   }
 
+  let hintSet = new Set();
+  function clearHints() {
+    hintSet.forEach((m) => { const k = keyMap.get(m); if (k) k.classList.remove('is-hint'); });
+    hintSet = new Set();
+    hintMidi = null;
+  }
+  function setHints(list) {
+    clearHints();
+    (list || []).forEach((m) => {
+      if (m == null) return;
+      const k = keyMap.get(m);
+      if (k) { k.classList.add('is-hint'); hintSet.add(m); }
+    });
+    hintMidi = (list && list.length) ? list[list.length - 1] : null;
+  }
   function setHint(midi) {
-    if (hintMidi != null && keyMap.get(hintMidi)) keyMap.get(hintMidi).classList.remove('is-hint');
-    hintMidi = midi;
-    if (midi != null && keyMap.get(midi)) keyMap.get(midi).classList.add('is-hint');
+    setHints(midi == null ? [] : [midi]);
   }
 
   function hit(e) {
@@ -191,17 +209,40 @@ export function createKeyboard({
   }
 
   inner.addEventListener('pointerdown', (e) => {
+    if (poly) {
+      const target = e.target.closest('button.wkey, button.bkey');
+      if (!target || !inner.contains(target)) return;
+      const midi = Number(target.dataset.midi);
+      if (!Number.isFinite(midi) || pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, midi);
+      target.classList.add('is-down');
+      if (onPress) onPress(midi, target, e.pointerId);
+      return;
+    }
     pressed = true;
     hit(e);
   });
   inner.addEventListener('pointerover', (e) => {
-    if (!pressed) return;
+    if (poly || !pressed) return;
     const target = e.target.closest('button.wkey, button.bkey');
     if (target) hit(e);
   });
   const up = () => { pressed = false; };
+
+  const releasePointer = (e) => {
+    if (!poly) return;
+    const midi = pointers.get(e.pointerId);
+    if (midi == null) return;
+    pointers.delete(e.pointerId);
+    const k = keyMap.get(midi);
+    if (k) k.classList.remove('is-down');
+    if (onRelease) onRelease(midi, e.pointerId);
+  };
+
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
   const onResize = () => layoutKeys();
   window.addEventListener('resize', onResize);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -216,7 +257,8 @@ export function createKeyboard({
     layout: layoutKeys,
     light,
     setHint,
-    clearHint: () => setHint(null),
+    setHints,
+    clearHint: clearHints,
     setNoteStyle(s) {
       style = s;
       paintLabels();
@@ -229,6 +271,18 @@ export function createKeyboard({
       range = { ...range, ...next };
       build();
     },
+    /** 손(오른손/왼손) 표시: 'r' | 'l' | null */
+    setHand(midi, hand) {
+      const k = keyMap.get(midi);
+      if (!k) return;
+      k.classList.remove('hand-r', 'hand-l');
+      if (hand) k.classList.add(hand === 'l' ? 'hand-l' : 'hand-r');
+    },
+    clearHands() {
+      keyMap.forEach((k) => k.classList.remove('hand-r', 'hand-l'));
+    },
+    /** 지금 눌려 있는 음들 */
+    pressedMidis() { return Array.from(pointers.values()); },
     getRange() { return { ...range }; },
     midiAt(x, y) {
       const node = document.elementFromPoint(x, y);
@@ -239,7 +293,10 @@ export function createKeyboard({
     destroy() {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointerup', releasePointer);
+      window.removeEventListener('pointercancel', releasePointer);
       window.removeEventListener('resize', onResize);
+      pointers.clear();
       inner.innerHTML = '';
       keyMap.clear();
     },

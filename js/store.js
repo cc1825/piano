@@ -165,17 +165,22 @@ class Store {
     return this.data.practices.find((p) => p.key === `${dayId}:${stepId}`) || null;
   }
 
-  addComposition({ title, notes, dayId = null, source = 'composer' }) {
+  addComposition({ title, notes, dayId = null, source = 'composer', bpm = null, meter = null, drawing = null, kind = null }) {
     const comp = {
       id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       title: (title || '').trim() || '이름 없는 곡',
       notes: notes.map((n) => ({
         midi: n.midi ?? null,
+        midis: Array.isArray(n.midis) ? n.midis.slice() : null,
         beats: n.beats ?? 1,
         rest: !!n.rest,
       })),
       dayId,
       source,
+      bpm,
+      meter,
+      drawing: drawing || null,
+      kind: kind || null,
       at: new Date().toISOString(),
     };
     this.data.compositions.unshift(comp);
@@ -187,25 +192,36 @@ class Store {
     const comp = this.data.compositions.find((c) => c.id === id);
     if (!comp) return null;
     if (typeof patch.title === 'string') comp.title = patch.title.trim() || comp.title;
-    if (Array.isArray(patch.notes)) comp.notes = patch.notes.map((n) => ({ midi: n.midi ?? null, beats: n.beats ?? 1, rest: !!n.rest }));
+    if (Array.isArray(patch.notes)) {
+      comp.notes = patch.notes.map((n) => ({
+        midi: n.midi ?? null,
+        midis: Array.isArray(n.midis) ? n.midis.slice() : null,
+        beats: n.beats ?? 1,
+        rest: !!n.rest,
+      }));
+    }
+    if (typeof patch.drawing === 'string') comp.drawing = patch.drawing;
+    if (patch.bpm != null) comp.bpm = patch.bpm;
+    if (patch.meter != null) comp.meter = patch.meter;
+    if (patch.kind != null) comp.kind = patch.kind;
     comp.at = new Date().toISOString();
     this.save();
     return comp;
   }
 
   /** 같은 날·같은 종류의 기록은 새로 만들지 않고 갱신 (id가 있으면 그 항목) */
-  upsertComposition({ id = null, dayId = null, source = 'composer', title, notes }) {
+  upsertComposition({ id = null, dayId = null, source = 'composer', title, notes, bpm = null, meter = null, drawing = null, kind = null }) {
     if (id) {
-      const updated = this.updateComposition(id, { title, notes });
+      const updated = this.updateComposition(id, { title, notes, bpm, meter, drawing, kind });
       if (updated) return updated;
     }
     const existing = dayId
       ? this.data.compositions.find((c) => c.dayId === dayId && c.source === source)
       : null;
     if (existing) {
-      return this.updateComposition(existing.id, { title, notes });
+      return this.updateComposition(existing.id, { title, notes, bpm, meter, drawing, kind });
     }
-    return this.addComposition({ title, notes, dayId, source });
+    return this.addComposition({ title, notes, dayId, source, bpm, meter, drawing, kind });
   }
 
   deleteComposition(id) {
@@ -224,6 +240,19 @@ class Store {
 
   reflectionFor(dayId) {
     return this.data.reflections.find((r) => r.dayId === dayId) || null;
+  }
+
+  /** 한 수업에서 여러 질문에 답할 때 (Day 28) — qid 별로 저장 */
+  saveReflectionEntry(dayId, qid, question, answer) {
+    const key = qid ? `${dayId}#${qid}` : dayId;
+    const a = (answer || '').trim();
+    this.data.reflections = this.data.reflections.filter((r) => r.dayId !== key);
+    if (a) this.data.reflections.unshift({ dayId: key, qid: qid || null, question, answer: a, at: new Date().toISOString() });
+    this.save();
+  }
+
+  reflectionsFor(dayId) {
+    return this.data.reflections.filter((r) => r.dayId === dayId || r.dayId.startsWith(dayId + '#'));
   }
 
   get reflections() { return this.data.reflections; }

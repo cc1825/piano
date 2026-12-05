@@ -5,8 +5,14 @@
 
 import { audio, noteLabel, fullNoteName, isBlackKey, KO_NAMES, EN_NAMES } from './audio.js';
 import { createKeyboard, preferredOctaves, preferredStart } from './keyboard.js';
-import { createStaff, stepToMidi } from './staff.js';
+import { createStaff, stepToMidi, staffPreview } from './staff.js';
 import { h, guardianBlock, ICON, icon, confetti } from './ui.js';
+import { RHYTHM_ACTIVITIES } from './activities-week3.js';
+import { EXTRA_ACTIVITIES } from './activities-extra.js';
+import { extraConceptVisual } from './concept-extra.js';
+import { allDays } from './curriculum/index.js';
+import { createRhythmLine } from './rhythm.js';
+import { repertoireForWeek } from './repertoire.js';
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 
@@ -38,7 +44,80 @@ function lightKeyboard(kb, midi, ms = 240) {
 }
 
 /* ---------------- 1. 소개 ---------------- */
-function intro(step) {
+function routineBlock(step, ctx) {
+  const box = h('details', { class: 'routine-box', open: true });
+  box.append(h('summary', {},
+    h('span', { class: 'routine-badge', text: '준비' }),
+    h('span', { text: '오늘의 준비 · 자세 체크, 지난 시간 떠올리기' }),
+    h('span', { class: 'chev', html: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>' })
+  ));
+  const body = h('div', { class: 'routine-body' });
+  box.append(body);
+
+  const checks = [
+    '의자와 건반 거리가 편안한가요?',
+    '어깨와 손목에 힘이 들어가 있지 않나요?',
+    '발이 바닥에 편안히 닿나요?',
+  ];
+  const checkRow = h('div', { class: 'routine-checks' });
+  checks.forEach((text) => {
+    const b = h('button', { class: 'routine-check', type: 'button' }, h('i'), h('span', { text }));
+    b.addEventListener('click', () => b.classList.toggle('on'));
+    checkRow.append(b);
+  });
+  body.append(h('div', { class: 'routine-label', text: '① 30초 자세와 편안함' }), checkRow);
+
+  const days = allDays(ctx.course);
+  const idx = days.findIndex((x) => x.day.id === ctx.day.id);
+  const prev = idx > 0 ? days[idx - 1] : null;
+  let recall = null;
+  if (prev) {
+    const ls = prev.day.steps.find((s) => s.type === 'listen' && s.items && s.items.length)
+      || prev.day.steps.find((s) => s.type === 'staffListen' && s.notes && s.notes.length);
+    if (ls) {
+      recall = ls.type === 'listen'
+        ? { label: ls.items[0].label, notes: ls.items[0].notes }
+        : { label: '지난 시간의 짧은 악보', notes: ls.notes.map((m) => ({ midi: m, beats: 0.9 })) };
+    }
+  }
+  if (recall) {
+    const row = h('div', { class: 'routine-recall' });
+    const playBtn = h('button', { class: 'btn ghost btn-sm', type: 'button' }, icon('play'), '다시 들어 보기');
+    playBtn.addEventListener('click', () => {
+      audio.stopAll();
+      audio.sequence(recall.notes, { bpm: 84 });
+    });
+    row.append(h('div', { class: 'rr-head' },
+      h('span', { class: 'routine-label', text: '② 지난 시간 떠올리기' }),
+      h('b', { text: `${prev.week.number}주차 Day ${prev.day.number} · ${recall.label}` })
+    ), playBtn);
+    const weekNo = ctx.week ? ctx.week.number : ctx.course.weeks[0].number;
+    if (weekNo >= 3) {
+      const midis = recall.notes.filter((x) => x.midi != null).map((x) => x.midi);
+      if (midis.length) row.append(h('div', { class: 'routine-staff' }, staffPreview(midis.slice(0, 6))));
+    }
+    if (weekNo >= 4) {
+      const evs = Array.from({ length: Math.min(4, recall.notes.length) }, (_, i) => ({ at: i, beats: 1, valueId: 'quarter', midi: 60 }));
+      row.append(h('div', { class: 'routine-rhythm' }, createRhythmLine({ events: evs, measures: 1, beatsPerMeasure: 4, labels: false, showMeter: '4/4' }).el));
+    }
+    body.append(row);
+  }
+
+  const weekNo = (ctx.week && ctx.week.number) || (ctx.course.weeks[0].number);
+  const song = repertoireForWeek(weekNo);
+  const songRow = h('div', { class: 'routine-song' });
+  const songBtn = h('button', { class: 'btn ghost btn-sm', type: 'button' }, '연습곡 열기');
+  songBtn.addEventListener('click', () => ctx.openSong(weekNo));
+  songRow.append(h('div', { class: 'rr-head' },
+    h('span', { class: 'routine-label', text: '③ 이번 주 연습곡' }),
+    h('b', { text: `${song.title} · ${song.subtitle}` })
+  ), songBtn);
+  body.append(songRow);
+  body.append(h('p', { class: 'routine-skip', text: '바쁜 날에는 건너뛰어도 괜찮아요. 준비는 1~2분이면 충분해요.' }));
+  return box;
+}
+
+function intro(step, ctx) {
   const el = stepCard();
   if (step.bullets && step.bullets.length) {
     el.append(h('div', { class: 'pill gold' }, icon('spark'), h('span', { text: '이 시간에 하는 것' })));
@@ -48,6 +127,7 @@ function intro(step) {
     });
     el.append(list);
   }
+  if (ctx && ctx.course) el.append(routineBlock(step, ctx));
   el.append(h('div', { class: 'tip-inline' },
     h('span', { class: 'ti', text: '🎹' }),
     h('span', {}, h('b', { text: '준비물 · ' }), '옆에 진짜 피아노(또는 건반)를 두고 시작해요. 이 앱은 대신 연주해 주지 않아요.')
@@ -365,7 +445,7 @@ function conceptVisual(kind) {
     wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '위에 있을수록 높은 소리 · 맨 앞 고리는 높은음자리표' })));
   } else if (kind === 'staffKey') {
     const pair = h('div', { class: 'sk-pair' });
-    const staff = createStaff({ notes: [64], labels: true, interactive: false, maxNotes: 4, ariaLabel: '미 음표 하나가 그려진 오선' });
+    const staff = createStaff({ notes: [64], labels: true, interactive: false, compact: true, maxNotes: 4, ariaLabel: '미 음표 하나가 그려진 오선' });
     const kbdBox = h('div', { class: 'sk-kbd' });
     const kbd = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '가운데 도부터 한 옥타브 건반' });
     kbdBox.append(kbd.el, h('div', { class: 'tiny muted center', text: '미 건반이 빛나요' }));
@@ -384,6 +464,9 @@ function conceptVisual(kind) {
       h('span', { text: '올라가고 · 건너뛰고 · 돌아오기' }),
       h('span', { text: '순서와 간격을 정해요' })
     ));
+  } else {
+    const extra = extraConceptVisual(kind);
+    if (extra) wrap.append(extra);
   }
   return wrap;
 }
@@ -1831,7 +1914,7 @@ function staffListen(step, ctx) {
   el.append(grid);
 
   const staff = createStaff({
-    notes, labels: step.labels !== false, interactive: false,
+    notes, labels: step.labels !== false, interactive: false, compact: true,
     maxNotes: notes.length, ariaLabel: '음표가 그려진 오선',
   });
   main.append(staff.el);
@@ -1910,7 +1993,7 @@ function staffExplore(step, ctx) {
   const kb = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '오선과 연결된 건반' });
 
   const staff = createStaff({
-    notes: [], interactive: true, lo, hi, maxNotes: 1,
+    notes: [], interactive: true, compact: true, lo, hi, maxNotes: 1,
     emptyText: '선이나 칸을 눌러 보세요', ariaLabel: '눌러서 음표를 놓는 오선',
     onNote: (midi, s) => {
       audio.stopAll();
@@ -1963,7 +2046,7 @@ function staffKeyMatch(step, ctx) {
     missionCount);
 
   const staff = createStaff({
-    notes: [stepToMidi(missions[0])], interactive: false, labels: false,
+    notes: [stepToMidi(missions[0])], interactive: false, labels: false, compact: true,
     maxNotes: 4, ariaLabel: '찾아야 할 음표',
   });
   const staffBox = h('div', { class: 'w2-mission-staff' }, staff.el);
@@ -2042,6 +2125,7 @@ function staffComposer(step, ctx) {
   const hi = step.hi != null ? step.hi : 4;
   let savedId = null;
   let titleTouched = false;
+  let touched = false;
   let ctxProgress = () => {};
 
   el.append(h('p', { class: 'step-p', text: step.prompt }));
@@ -2055,7 +2139,7 @@ function staffComposer(step, ctx) {
   const kb = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '오선과 연결된 건반' });
 
   const staff = createStaff({
-    notes: [], interactive: true, lo, hi, maxNotes,
+    notes: step.initial || [], interactive: true, compact: true, lo, hi, maxNotes,
     labels: step.showNames !== false,
     emptyText: '여기를 눌러 음표를 놓아 보세요',
     ariaLabel: '음표를 놓는 오선 악보',
@@ -2067,6 +2151,7 @@ function staffComposer(step, ctx) {
         feedback.textContent = `음표가 ${maxNotes}개까지예요. 하나를 지우고 놓아 보세요.`;
         return;
       }
+      touched = true;
       savedId = null;
       savedFlag.innerHTML = '';
       saveBtn.textContent = '저장하기';
@@ -2173,6 +2258,7 @@ function staffComposer(step, ctx) {
   });
   undoBtn.addEventListener('click', () => {
     staff.removeLast();
+    touched = true;
     savedId = null;
     savedFlag.innerHTML = '';
     saveBtn.textContent = '저장하기';
@@ -2180,6 +2266,7 @@ function staffComposer(step, ctx) {
   });
   clearBtn.addEventListener('click', () => {
     staff.clear();
+    touched = true;
     savedId = null;
     savedFlag.innerHTML = '';
     saveBtn.textContent = '저장하기';
@@ -2194,18 +2281,24 @@ function staffComposer(step, ctx) {
     isReady: () => staff.steps.length >= 3,
     setProgress(fn) { ctxProgress = fn; },
     beforeNext() {
-      if (staff.steps.length >= 3 && !savedId) doSave();
+      if (touched && staff.steps.length >= 3 && !savedId) doSave();
     },
     destroy() {
       audio.stopAll();
       kb.destroy();
-      if (staff.steps.length >= 3 && !savedId) doSave();
+      if (touched && staff.steps.length >= 3 && !savedId) doSave();
     },
   };
 }
 
 /* ---------------- 라우터 ---------------- */
-const MAP = { intro, listen, concept, practice, quiz, findKey, findGroup, freePick, patternPlay, guidedMelody, beatListen, handMap, rhythmMaker, composer, wrap, melodyMaker, staffListen, staffExplore, staffKeyMatch, staffComposer };
+const MAP = {
+  intro, listen, concept, practice, quiz, findKey, findGroup, freePick, patternPlay, guidedMelody,
+  beatListen, handMap, rhythmMaker, composer, wrap, melodyMaker, staffListen, staffExplore,
+  staffKeyMatch, staffComposer,
+  ...RHYTHM_ACTIVITIES,
+  ...EXTRA_ACTIVITIES,
+};
 
 export function mountStep(step, ctx) {
   const fn = MAP[step.type];

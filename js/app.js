@@ -9,6 +9,7 @@ import { renderHome } from './screens/home.js';
 import { renderLesson } from './screens/lesson.js';
 import { renderExplore } from './screens/explore.js';
 import { renderRecord } from './screens/record.js';
+import { renderSong } from './screens/song.js';
 import { bindOverlayDismiss } from './overlay.js';
 
 const view = document.getElementById('view');
@@ -20,6 +21,7 @@ let cleanup = null;
 const state = {
   screen: 'home',
   dayId: null,
+  songWeek: 1,
   weekIndex: Math.max(0, Math.min(COURSE.weeks.length - 1, Number(store.settings.weekIndex) || 0)),
 };
 
@@ -30,6 +32,10 @@ const ctx = {
   course: COURSE,
   go,
   openLesson,
+  openSong: (weekNumber) => {
+    state.songWeek = weekNumber || currentWeek().number;
+    render('song', { reset: true });
+  },
   getWeekIndex: () => state.weekIndex,
   setWeek: (i) => {
     state.weekIndex = Math.max(0, Math.min(COURSE.weeks.length - 1, i));
@@ -79,6 +85,8 @@ function render(tab, opts = {}) {
     cleanup = renderExplore(view, ctx);
   } else if (tab === 'record') {
     cleanup = renderRecord(view, ctx);
+  } else if (tab === 'song') {
+    cleanup = renderSong(view, ctx, state.songWeek);
   }
 }
 
@@ -130,4 +138,4 @@ bindOverlayDismiss();
 render('home');
 
 /* 검증용 (앱 동작에는 영향 없음) */
-window.__PIANO__ = { store, audio, course: COURSE, state, go, openLesson, setWeek: ctx.setWeek };
+window.__PIANO__ = { store, audio, course: COURSE, state, go, openLesson, openSong: ctx.openSong, setWeek: ctx.setWeek };

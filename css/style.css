@@ -219,7 +219,7 @@ svg{display:block}
 .hero-week{font-size:12.5px;font-weight:800;color:#7A4E2E;background:rgba(255,255,255,.62);padding:5px 12px;border-radius:999px;border:1px solid rgba(180,133,91,.25)}
 .hero-title{font-size:29px;font-weight:800;letter-spacing:-.045em;line-height:1.26;margin-top:14px;color:#3B2E22;position:relative;z-index:1}
 .hero-title em{font-style:normal;color:#8B5F3B}
-.hero-sub{font-size:14.5px;color:#6F5A45;margin-top:8px;position:relative;z-index:1;max-width:32ch}
+.hero-sub{font-size:14.5px;color:#6F5A45;margin-top:8px;position:relative;z-index:1;max-width:34ch;word-break:keep-all;overflow-wrap:anywhere}
 .hero-progress{margin-top:18px;position:relative;z-index:1}
 .progress-line{height:9px;border-radius:999px;background:rgba(255,255,255,.55);overflow:hidden;border:1px solid rgba(180,133,91,.18)}
 .progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#C08A58,#9A6A41);transition:width .7s cubic-bezier(.2,.8,.2,1)}
@@ -770,7 +770,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .staff-svg.is-interactive{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .staff-lines line{stroke:#C9B79C;stroke-width:1.3}
 .staff-ledger{stroke:#C9B79C;stroke-width:1.2}
-.staff-clef{fill:none;stroke:var(--slate);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.staff-clef{fill:var(--slate);stroke:none}
 .staff-head{fill:var(--slate);transition:fill .12s ease}
 .staff-stem{stroke:var(--slate);stroke-width:1.7;stroke-linecap:round;transition:stroke .12s ease}
 .staff-note.is-on .staff-head{fill:var(--accent)}
@@ -794,7 +794,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .staff-note-chip.now{background:var(--accent-soft);border-color:var(--wood-soft);color:var(--wood-dark)}
 .staff-count{font-size:12px;font-weight:800;color:var(--ink-soft);margin-top:10px}
 
-.mm-slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mm-slots,.hp-slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .mm-slot{
   flex:1 1 0;min-width:40px;height:48px;border-radius:12px;display:grid;place-items:center;
   font-weight:800;font-size:14px;background:var(--cream);border:1.5px dashed var(--line);color:var(--ink-faint);
@@ -883,3 +883,634 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   .staff-count{margin-top:4px}
   .sk-pair{flex-wrap:nowrap}
 }
+
+/* ============================================================
+   3·4주차 — 리듬 · 두 손 · 화음 · 연주회
+   ============================================================ */
+
+/* ---------- 공용 ---------- */
+.goal-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--cream-2);color:var(--ink-faint);border:1px solid var(--line)}
+.goal-chip.on{background:var(--sage-soft);color:#4E7154;border-color:#BFD4BC}
+.beat-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:999px;background:var(--cream-2);color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.beat-pill.strong{background:var(--accent-soft);color:var(--wood-dark)}
+.wkey.is-down{background:linear-gradient(180deg,#FFE9C8,#F8D7A6 80%,#EFC288);transform:translateY(1.5px);box-shadow:inset 0 -2px 0 rgba(150,105,60,.25)}
+.bkey.is-down{background:linear-gradient(180deg,#7A6A58,#4A3E33);transform:translateY(1.5px)}
+.wkey.hand-r{background:linear-gradient(180deg,#FFF8EC 0%,#F8E6CE 82%,#EFD6B4 100%)}
+.wkey.hand-l{background:linear-gradient(180deg,#F4F8F2 0%,#E5EEE2 82%,#D6E3D2 100%)}
+.bkey.hand-r::before,.bkey.hand-l::before{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%}
+.bkey.hand-r::before{background:#C79767}
+.bkey.hand-l::before{background:#7F9C82}
+.shake{animation:shakeX .45s ease}
+@keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ---------- 리듬 악보 (한 줄 오선) ---------- */
+.rhythm-strip{display:flex;align-items:stretch;gap:8px;width:100%;background:var(--paper);border:1px solid var(--line-soft);border-radius:14px;padding:8px 10px 4px}
+.rs-meter{flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--wood-dark);padding:0 6px;border-right:1px solid var(--line-soft)}
+.rs-body{flex:1;min-width:0;display:flex}
+.rs-measure{position:relative;flex:1 1 0;min-width:0;border-left:1px solid #C9B79C;padding:0 2px 0 6px}
+.rs-measure:last-child{border-right:2px solid #B9A283}
+.rs-notes{position:relative;display:flex;align-items:flex-start;min-height:52px;padding-top:2px}
+.rs-notes::before{content:"";position:absolute;left:0;right:0;top:37px;height:1.4px;background:#C9B79C}
+.rs-note{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:0 1px;background:none;border:none;z-index:1}
+.rs-note .note-glyph{position:relative;z-index:1}
+.rs-note .rs-lb{font-size:9px;font-weight:700;color:var(--ink-faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rs-note.is-rest .rs-lb{color:var(--ink-faint)}
+.rs-note.is-on .staff-head,.rs-note.is-on .note-glyph ellipse{fill:var(--accent);stroke:var(--accent)}
+.rs-note.is-on .note-glyph line{stroke:var(--accent)}
+.rs-note.is-pulse{filter:drop-shadow(0 0 6px rgba(217,149,79,.75))}
+.rs-note.is-rest.is-on .note-glyph *{fill:var(--accent);stroke:var(--accent)}
+.rs-gap{display:grid;place-items:center;font-size:10px;color:var(--ink-faint);min-width:0;border-left:1px dashed transparent;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
+.rs-beats{display:flex;margin-top:3px;border-top:1px dashed var(--line-soft);padding-top:2px}
+.rs-beats span{text-align:center;font-size:9.5px;color:var(--ink-faint);font-weight:700}
+.rs-beats span.strong{color:var(--wood-dark)}
+.rs-measure.is-on{background:rgba(217,149,79,.09);border-radius:8px}
+
+/* ---------- 음표 카드 ---------- */
+.value-card{display:flex;flex-direction:row;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);min-width:0;transition:transform .12s ease,border-color .15s ease,background .15s ease}
+.value-card:active{transform:scale(.97)}
+.value-card .vc-fig{display:flex;align-items:center;justify-content:center;color:var(--slate);height:32px;flex:none}
+.value-card .vc-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.value-card .vc-txt b{font-size:11px;font-weight:800;color:var(--slate);white-space:nowrap}
+.value-card .vc-txt span{font-size:9.5px;color:var(--ink-faint);font-weight:700;white-space:nowrap}
+.value-card.is-rest .vc-fig{color:var(--slate-soft)}
+.value-card.compact{padding:4px 8px}
+.value-card.on,.value-card:hover{border-color:var(--wood);background:var(--accent-soft)}
+
+/* ---------- Day 15: 누르고 있기 ---------- */
+.hold-strip{margin-top:14px;background:var(--cream);border:1px solid var(--line-soft);border-radius:16px;padding:12px 14px 14px}
+.hold-ruler{position:relative;height:20px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.hold-ruler span{position:absolute;bottom:2px;font-size:9.5px;color:var(--ink-faint);font-weight:700;transform:translateX(-50%)}
+.hold-ruler span:first-child{transform:none}
+.hold-bars{display:grid;gap:5px;min-height:8px}
+.hb-row{display:flex;align-items:center;gap:8px}
+.hb-name{flex:none;width:34px;font-size:11px;font-weight:800;color:var(--wood-dark)}
+.hb-track{flex:1;height:12px;border-radius:999px;background:var(--paper);border:1px solid var(--line-soft);overflow:hidden}
+.hb-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#D9B58B,#B07C4E)}
+.hb-track i.long{background:linear-gradient(90deg,#9DBB9F,#6E9473)}
+.hb-v{flex:none;width:44px;text-align:right;font-size:11px;font-weight:800;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.hold-live{display:flex;align-items:center;gap:8px;margin-top:6px;min-height:24px}
+.hl-note{font-size:14px;font-weight:800;color:var(--wood-dark);width:26px}
+.hl-bar{flex:1;height:16px;border-radius:999px;background:var(--paper);border:1px solid var(--wood-soft);overflow:hidden}
+.hl-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#E9C99B,#C08A58)}
+.hl-time{font-size:12px;font-weight:800;color:var(--slate);width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.lp-board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.lp-slot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--cream);border:1.5px solid var(--line)}
+.lp-slot.long{background:#FFF7EA;border-color:var(--wood-soft)}
+.lp-note{width:100%;padding:8px 4px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-weight:800;font-size:15px;color:var(--slate)}
+.lp-len{width:100%;padding:6px 3px;border-radius:9px;background:var(--accent-soft);color:var(--wood-dark);font-size:10.5px;font-weight:800}
+.lp-slot.long .lp-len{background:#DDEBD9;color:#4E7154}
+.lp-bar{display:block;width:100%;height:5px;border-radius:3px;background:var(--line-soft);overflow:hidden}
+.lp-bar i{display:block;height:100%;border-radius:3px;background:var(--wood)}
+.lp-slot.long .lp-bar i{background:var(--sage)}
+.lp-slot.now{box-shadow:0 0 0 3px rgba(180,133,91,.22)}
+
+/* ---------- Day 16: 음표 길이 ---------- */
+.nv-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.nv-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#FBF5EA);border:1.5px solid var(--line)}
+.nv-card:active{transform:scale(.98)}
+.nv-fig{display:flex;align-items:center;justify-content:center;height:54px;color:var(--slate)}
+.nv-name{font-size:12.5px;font-weight:800;color:var(--slate)}
+.nv-len{font-size:11px;font-weight:800;color:var(--wood-dark);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+.nv-beats{margin-top:12px;background:var(--cream);border:1px solid var(--line-soft);border-radius:16px;padding:12px}
+.nv-dots{display:flex;gap:10px;justify-content:center}
+.nv-dots i{width:18px;height:18px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);transition:background .15s ease,transform .15s ease}
+.nv-dots i.on{background:var(--wood);border-color:var(--wood-dark);transform:scale(1.08)}
+.nv-btext{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-top:8px;min-height:18px}
+.nv-match{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.nv-col{display:grid;gap:8px;align-content:start}
+.nv-drag{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:13px;background:var(--paper);border:1.5px solid var(--line);text-align:left;touch-action:none}
+.nv-drag .nv-fig{height:34px;flex:none}
+.nv-drag .nv-name{font-size:12px}
+.nv-drag.sel{border-color:var(--wood);background:var(--accent-soft)}
+.nv-drag.done{border-color:#BFD4BC;background:#F1F7EF;opacity:.85}
+.nv-slot{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px;border-radius:13px;background:var(--cream);border:1.5px dashed var(--line);position:relative}
+.nv-slot b{font-size:15px;font-weight:800;color:var(--slate)}
+.nv-slot.done{border-style:solid;border-color:#BFD4BC;background:#F1F7EF}
+.nv-check{position:absolute;top:5px;right:7px;font-size:12px;font-weight:800;color:#4F7A57}
+.nv-ghost{position:fixed;z-index:200;transform:translate(-50%,-50%);pointer-events:none;background:var(--paper);border:1.5px solid var(--wood);border-radius:12px;padding:6px 8px;box-shadow:var(--shadow-md)}
+
+/* ---------- 리듬 만들기 (마디) ---------- */
+.me-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.me-board{display:grid;gap:9px;margin-top:12px}
+.me-measure{border-radius:16px;border:1.5px solid var(--line);background:var(--cream);padding:10px 12px;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.me-measure.active{border-color:var(--wood);background:#FFF9EE;box-shadow:0 0 0 3px rgba(180,133,91,.12)}
+.me-measure.ok{border-color:#CBDCC6}
+.me-measure.over{border-color:#DDB0A6;background:#FBF1EF}
+.me-measure.now{box-shadow:0 0 0 3px rgba(217,149,79,.25)}
+.me-mhead{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--ink-faint)}
+.me-mnum{color:var(--wood-dark)}
+.me-msum{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.me-warn{font-size:10.5px;font-weight:800;color:var(--rose);background:#FBF1EF;padding:2px 8px;border-radius:999px}
+.me-measure.ok .me-warn{display:none}
+.me-mnotes{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;min-height:40px;align-items:center}
+.me-empty{font-size:11.5px;color:var(--ink-faint)}
+.me-note{display:inline-flex;flex-direction:column;align-items:center;gap:0;padding:3px 7px 2px;border-radius:10px;background:var(--paper);border:1px solid var(--line);color:var(--slate)}
+.me-note.rest{background:repeating-linear-gradient(135deg,#F6F1E6 0 6px,#FBF7EE 6px 12px);border-style:dashed}
+.me-note-fig{display:flex;align-items:center;justify-content:center;height:30px}
+.me-note-lb{font-size:9px;font-weight:700;color:var(--ink-faint)}
+.me-palette{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.me-sums{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.me-score{margin-top:12px}
+
+/* ---------- Day 17: 8분음표 칸 ---------- */
+.eighth-board{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
+.eighth-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:7px;border-radius:14px;background:var(--cream);border:1px solid var(--line-soft)}
+.eighth-pair.now{border-color:var(--wood);box-shadow:0 0 0 3px rgba(180,133,91,.14)}
+.eighth-cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 3px;border-radius:10px;background:var(--paper);border:1.5px dashed var(--line);min-height:64px;justify-content:center}
+.eighth-cell.on{background:var(--accent-soft);border:1.5px solid var(--wood-soft);border-style:solid}
+.eighth-cell .ec-glyph{color:var(--slate);opacity:.32;display:flex}
+.eighth-cell.on .ec-glyph{opacity:1}
+.eighth-cell .ec-lb{font-size:9px;font-weight:700;color:var(--ink-faint)}
+.eighth-cell.hit{transform:scale(1.06);box-shadow:0 0 0 3px rgba(217,149,79,.4)}
+.eighth-beats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:5px}
+.eighth-beats .eb{text-align:center;font-size:10.5px;font-weight:800;color:var(--ink-faint)}
+.eighth-beats .eb.strong{color:var(--wood-dark)}
+
+/* ---------- Day 18/20/21: 따라 치기 ---------- */
+.rf-panel{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;margin-top:12px;border-radius:18px;background:radial-gradient(120% 100% at 50% 0%,#FFFDF8,#F7EDDD);border:1px solid var(--line)}
+.rf-score{margin-top:12px}
+.rf-cue{margin-top:10px;min-height:26px;font-size:13px;font-weight:800;text-align:center}
+.rf-sound{color:var(--wood-dark);background:var(--accent-soft);padding:4px 12px;border-radius:999px}
+.rf-rest{color:var(--slate-soft);background:#E8EDF1;padding:4px 12px;border-radius:999px}
+.pr-title{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin-top:12px;border-radius:16px;background:var(--cream);border:1px solid var(--line-soft)}
+.pr-title b{font-size:16px;font-weight:800;letter-spacing:-.02em}
+
+/* ---------- Day 19: 박자판 ---------- */
+.meter-panel{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;margin-top:14px;border-radius:20px;background:radial-gradient(120% 100% at 50% 0%,#FFFDF8,#F7EDDD);border:1px solid var(--line)}
+.meter-ring{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.meter-ring i{width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--line);transition:transform .12s ease,background .12s ease}
+.meter-ring i.strong{border-color:var(--wood);box-shadow:inset 0 0 0 3px var(--accent-soft)}
+.meter-ring i.on{background:var(--wood);transform:scale(1.16)}
+.meter-ring i.strong-now{box-shadow:0 0 0 6px rgba(180,133,91,.18)}
+.meter-count{font-size:40px;font-weight:800;color:var(--slate);line-height:1;transition:transform .12s ease}
+.meter-note{display:flex;align-items:baseline;gap:6px;justify-content:center;font-size:12.5px;color:var(--ink-soft);margin-top:8px}
+.meter-note b{font-size:14px;color:var(--wood-dark)}
+
+/* ---------- Day 20: 리듬 찾기 ---------- */
+.rr-options{display:grid;gap:10px;margin-top:12px}
+.rr-opt{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:16px;background:var(--paper);border:1.5px solid var(--line)}
+.rr-opt .rr-label{flex:none;width:28px;height:28px;border-radius:9px;background:var(--cream-2);color:var(--ink-soft);display:grid;place-items:center;font-weight:800;font-size:13px}
+.rr-opt .rhythm-strip{flex:1;min-width:0;border:none;background:transparent;padding:2px 4px 0}
+.rr-opt.right{border-color:#8FB393;background:#F1F7EF}
+.rr-opt.right .rr-label{background:#8FB393;color:#fff}
+.rr-opt.wrong{border-color:#DDB0A6;background:#FBF1EF}
+
+/* ---------- Day 22: 두 손 역할 ---------- */
+.hr-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.hr-tab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:11px 13px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line)}
+.hr-tab b{font-size:15px;font-weight:800}
+.hr-tab span{font-size:11px;color:var(--ink-faint);line-height:1.35}
+.hr-tab.r.on{border-color:var(--wood);background:#FFF7EA}
+.hr-tab.l.on{border-color:#8FB393;background:#F1F7EF}
+.hr-panel{margin-top:12px}
+.hr-sort{display:grid;gap:7px;margin-top:8px}
+.hr-sort-row{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:13px;background:var(--paper);border:1px solid var(--line-soft);flex-wrap:wrap}
+.hr-sort-row.done{background:#F1F7EF;border-color:#CBDCC6}
+.hr-sort-t{flex:1 1 160px;font-size:13px;font-weight:700;line-height:1.4}
+.hr-choose{flex:none;font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink-soft)}
+.hr-choose.r{border-color:var(--wood-soft);color:var(--wood-dark)}
+.hr-choose.l{border-color:#CBDCC6;color:#4E7154}
+.hr-sort-row.done .hr-choose{opacity:.35}
+
+/* ---------- Day 23: 바탕 실험 ---------- */
+.bass-melody{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.bass-melody.with-bass .note-chip{background:#E8EFE6;border-color:#CBDCC6}
+.bass-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.bass-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);min-height:92px}
+.bass-card b{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+.bass-card span{font-size:10.5px;color:var(--ink-faint);line-height:1.35}
+.bass-card.on{border-color:var(--wood);background:#FFF9EE}
+.bass-vis{display:flex;align-items:flex-end;gap:2px;height:14px;margin-top:auto}
+.bass-vis i{display:block;height:8px;border-radius:3px;background:var(--line-soft)}
+.bass-vis.with i{background:var(--sage)}
+.bass-card.on .bass-vis i{background:var(--wood)}
+
+/* ---------- Day 24: 양손 연습 ---------- */
+.th-stage{margin-top:14px;border-radius:18px;background:var(--cream);border:1px solid var(--line-soft);padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:150px;justify-content:center}
+.th-count{font-size:44px;font-weight:800;color:var(--slate);line-height:1;transition:transform .12s ease,color .12s ease}
+.th-count.idle{font-size:20px;color:var(--ink-faint)}
+.th-count.go{color:var(--accent);transform:scale(1.12)}
+.th-targets{display:flex;align-items:center;gap:12px}
+.th-target{display:flex;flex-direction:column;align-items:center;padding:10px 16px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);min-width:88px}
+.th-target b{font-size:12px;font-weight:800}
+.th-target span{font-size:10.5px;color:var(--ink-faint)}
+.th-target.l{border-color:#CBDCC6;background:#F1F7EF}
+.th-target.r{border-color:var(--wood-soft);background:#FFF7EA}
+.th-plus{font-size:20px;font-weight:800;color:var(--ink-faint)}
+.th-rounds{display:flex;gap:7px}
+.th-rounds i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-faint)}
+.th-rounds i.done{background:#E4EEE2;border-color:#BFD4BC;color:#4F7A57}
+.th-pattern{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.th-step{padding:6px 11px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--paper);border:1.5px solid var(--line)}
+.th-step.l{background:#F1F7EF;border-color:#CBDCC6;color:#4E7154}
+.th-step.r{background:#FFF7EA;border-color:var(--wood-soft);color:var(--wood-dark)}
+.th-arrow{font-size:12px;color:var(--ink-faint)}
+
+/* ---------- Day 25: 화음 ---------- */
+.chord-pads{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.chord-pad{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 8px;border-radius:18px;background:linear-gradient(180deg,#FFFDF9,#FBF3E7);border:1.5px solid var(--line);touch-action:none;transition:transform .1s ease,box-shadow .15s ease}
+.chord-pad b{font-size:20px;font-weight:800;color:var(--slate)}
+.chord-pad span{font-size:10.5px;color:var(--ink-faint);font-weight:700}
+.chord-pad.down{transform:translateY(2px);border-color:var(--wood);background:linear-gradient(180deg,#FFE9C8,#F8D7A6);box-shadow:0 0 0 4px rgba(217,149,79,.16)}
+.chord-pad.e.down{border-color:#C79767}
+.chord-pad.g.down{border-color:#8FB393;background:linear-gradient(180deg,#EAF3E7,#DCEBD8)}
+
+/* ---------- Day 26: 표현 ---------- */
+.ex-controls{margin-top:12px;display:grid;gap:2px}
+.ex-moods{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.ex-mood{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line)}
+.ex-mood b{font-size:12.5px;font-weight:800}
+.ex-mood span{font-size:10.5px;color:var(--ink-faint)}
+.ex-mood.on{border-color:var(--wood);background:#FFF9EE}
+.ex-mood-play{color:var(--wood-dark);font-weight:800;font-size:11px;margin-top:4px}
+
+/* ---------- 악보 (두 손) ---------- */
+.score-box{background:linear-gradient(180deg,#FFFDF9,#FBF5EA);border:1px solid var(--line);border-radius:16px;padding:8px 8px 4px;margin-top:12px}
+.score-box.small{padding:4px 6px 0}
+.song-score{width:100%;max-width:560px;margin:0 auto}
+.score-svg{width:100%;height:auto;display:block}
+.score-lines .score-line{stroke:#C9B79C;stroke-width:1.3}
+.score-bars .score-bar{stroke:#C9B79C;stroke-width:1.2}
+.score-bars .score-bar.strong{stroke:#9A8464;stroke-width:2}
+.score-clef{color:var(--slate)}
+.score-dot{fill:var(--slate)}
+.score-note .score-head{fill:#8B5F3B;transition:fill .12s ease}
+.score-note .score-stem{stroke:#8B5F3B;stroke-width:1.6;stroke-linecap:round}
+.score-note.hand-l .score-head{fill:#4E7154}
+.score-note.hand-l .score-stem{stroke:#4E7154}
+.score-note.is-on .score-head{fill:var(--accent)}
+.score-note.is-on .score-stem{stroke:var(--accent)}
+.score-note.is-on{filter:drop-shadow(0 0 5px rgba(217,149,79,.7))}
+.score-ledger{stroke:#B9A283;stroke-width:1.1}
+.score-cursor{fill:rgba(217,149,79,.14);transition:x .12s linear,opacity .15s ease}
+.score-beatnum{font-size:9px;font-weight:700;fill:var(--ink-faint)}
+.score-beatnum.strong{fill:var(--wood-dark)}
+.score-measurenum{font-size:9.5px;font-weight:800;fill:var(--ink-faint)}
+.only-rh .score-note.hand-l,.only-lh .score-note.hand-r{opacity:.18}
+.score-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;font-weight:700;color:var(--ink-soft)}
+.score-legend .lg{display:inline-flex;align-items:center;gap:6px}
+.score-legend .lg i{width:11px;height:11px;border-radius:3px}
+.score-legend .lg.r i{background:#8B5F3B}
+.score-legend .lg.l i{background:#4E7154}
+.song-beatline{margin-top:10px;display:flex;gap:8px;align-items:center;min-height:28px;flex-wrap:wrap}
+
+/* ---------- Day 28: 연주회 ---------- */
+.recital-stage{position:relative;margin-top:10px}
+.recital-overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(251,247,240,.86);backdrop-filter:blur(3px);border-radius:16px;z-index:5}
+.recital-overlay[hidden]{display:none}
+.recital-overlay .ro-count{font-size:64px;font-weight:800;color:var(--wood-dark);line-height:1}
+.recital-overlay .ro-sub{font-size:12px;color:var(--ink-soft);margin-top:6px}
+.recital-overlay.go .ro-count{font-size:76px;color:var(--accent)}
+.recital-result{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px}
+.rr-done{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:16px;background:#F1F7EF;border:1px solid #D9E4D5}
+.rr-ic{font-size:26px;flex:none;line-height:1.2}
+.rr-done b{display:block;font-size:14.5px;font-weight:800;color:#3E5A44}
+.rr-done span{display:block;font-size:12.5px;color:#4F6653;margin-top:3px;line-height:1.5}
+.recital-canvas{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#FFFDF9;touch-action:none;cursor:crosshair}
+.canvas-wrap{margin:8px auto 0}
+.canvas-tools{display:flex;gap:7px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.cc-swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.cc-swatch.on{box-shadow:0 0 0 2px var(--wood)}
+.recital-mini{display:block;max-width:320px;width:100%;margin-top:10px;border-radius:12px;border:1px solid var(--line)}
+.mr-q{margin-top:16px}
+.mr-q:first-of-type{margin-top:12px}
+.mr-question{font-size:14px;font-weight:800;letter-spacing:-.02em;line-height:1.5}
+
+/* ---------- 학습 기록 추가 ---------- */
+.song-card.is-recital{background:#FFFBF3;border-color:var(--wood-soft)}
+.song-drawing{margin-top:9px;border-radius:12px;overflow:hidden;border:1px solid var(--line-soft);background:#fff}
+.song-drawing img{display:block;width:100%;height:auto;max-height:220px;object-fit:contain}
+.song-note.chord{background:#FFF3E2;border-color:var(--wood-soft);color:var(--wood-dark)}
+
+/* ---------- 개념 그림 추가 ---------- */
+.mech-box{background:var(--paper);border-radius:14px;padding:6px 8px;border:1px solid var(--line-soft)}
+.mech-svg{width:100%;height:auto;display:block}
+.mech-label{font-size:9px;font-weight:700;fill:var(--ink-soft)}
+.mech-label.strong{fill:var(--wood-dark)}
+.cl-bars{display:grid;gap:7px;margin-top:10px}
+.cl-bar-row{display:flex;align-items:center;gap:9px}
+.cl-bar-lb{flex:none;width:104px;font-size:10.5px;font-weight:700;color:var(--ink-soft);line-height:1.3}
+.cl-bar-track{flex:1;height:14px;border-radius:999px;background:var(--paper);border:1px solid var(--line-soft);overflow:hidden}
+.cl-bar-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#D9B58B,#B07C4E)}
+.cl-bar-track i.long{background:linear-gradient(90deg,#9DBB9F,#6E9473)}
+.cv-values{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cv-value-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.cv-fig{display:flex;align-items:center;justify-content:center;height:56px;color:var(--slate)}
+.cv-value-card b{font-size:12px;font-weight:800}
+.cv-value-card span{font-size:10px;color:var(--ink-faint)}
+.cv-beatboxes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.cv-beatbox{border-radius:12px;background:var(--paper);border:1px solid var(--line);padding:6px}
+.cv-bb-num{display:block;text-align:center;font-size:9.5px;font-weight:800;color:var(--ink-faint)}
+.cv-bb-cells{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.cv-bb-cells i{display:block;height:26px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--wood-soft)}
+.cv-line{background:var(--paper);border-radius:12px;padding:4px 6px;border:1px solid var(--line-soft)}
+.cv-meters{display:grid;gap:7px}
+.cv-meter{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:11px;background:var(--paper);border:1px solid var(--line-soft)}
+.cv-meter-lb{flex:none;width:38px;font-size:11.5px;font-weight:800;color:var(--wood-dark)}
+.cv-meter-dots{display:flex;gap:7px}
+.cv-meter-dots i{width:14px;height:14px;border-radius:50%;background:var(--cream-2);border:1px solid var(--line)}
+.cv-meter-dots i.strong{background:var(--wood);border-color:var(--wood-dark)}
+.cv-hands{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-hand{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:13px;background:var(--paper);border:1px solid var(--line)}
+.cv-hand b{font-size:12.5px;font-weight:800}
+.cv-hand span{font-size:10px;color:var(--ink-faint)}
+.cv-hand.r{border-color:var(--wood-soft);background:#FFF9EE}
+.cv-hand.l{border-color:#CBDCC6;background:#F3F8F1}
+.cv-hand-dots{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:5px}
+.cv-hand-dots i{display:block;width:8px;border-radius:3px;background:var(--wood)}
+.cv-hand-dots.low{align-items:flex-start}
+.cv-hand-dots.low i{height:26px;background:var(--sage)}
+.cv-bass{display:grid;gap:7px}
+.cv-bass-row{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:11px;background:var(--paper);border:1px solid var(--line-soft)}
+.cv-bass-lb{flex:none;width:40px;font-size:10.5px;font-weight:800;color:var(--ink-soft)}
+.cv-bass-notes{display:flex;gap:5px}
+.cv-bass-notes i{display:grid;place-items:center;width:30px;height:26px;border-radius:8px;font-style:normal;font-size:11px;font-weight:800}
+.cv-bass-notes i.hi{background:var(--accent-soft);color:var(--wood-dark)}
+.cv-bass-notes i.lo{background:#E8EFE6;color:#4E7154;height:20px}
+.cv-chord-svg{width:100%;max-width:230px;height:auto;margin:0 auto;display:block}
+.cv-chord-lb{font-size:12px;font-weight:800;fill:var(--wood-dark)}
+.cv-expr{display:grid;gap:6px}
+.cv-expr-row{display:flex;align-items:center;gap:10px;padding:6px 9px;border-radius:11px;background:var(--paper);border:1px solid var(--line-soft)}
+.cv-expr-row b{flex:none;width:44px;font-size:11px;font-weight:800;color:var(--ink-soft)}
+.cv-expr-bars{display:flex;align-items:flex-end;gap:5px;height:34px}
+.cv-expr-bars i{display:block;width:10px;border-radius:3px;background:var(--wood)}
+.cv-expr-txt{font-size:11px;color:var(--ink-soft);font-weight:700}
+.cv-expr-line{display:flex;gap:12px;align-items:center}
+.cv-expr-line i{display:block;height:3px;width:56px;border-radius:2px;background:var(--wood)}
+.cv-expr-line i.staccato{background:repeating-linear-gradient(90deg,var(--wood) 0 5px,transparent 5px 10px)}
+.cv-plan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cv-plan-m{display:flex;flex-direction:column;gap:2px;padding:7px 6px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+.cv-plan-m b{font-size:9.5px;font-weight:800;color:var(--wood-dark)}
+.cv-plan-m .rh{font-size:8.5px;color:var(--wood-dark)}
+.cv-plan-m .lh{font-size:8.5px;color:#4E7154}
+.cv-stage{position:relative;height:120px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#F4E4CC,#EBD4B4)}
+.cv-curtain{position:absolute;inset:0 0 auto;height:34px;background:repeating-linear-gradient(90deg,#C97B6B 0 14px,#B96A5B 14px 28px);opacity:.75}
+.cv-piano{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:2px;padding:6px;border-radius:8px;background:#3E4A55}
+.cv-piano span{display:block;width:16px;height:30px;border-radius:0 0 3px 3px;background:#FFFDF8}
+.cv-stage-lb{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:10px;font-weight:800;color:#7A5A3C}
+.cv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-two-step{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:11px;background:var(--paper);border:1px solid var(--line)}
+.cv-two-step b{font-size:10.5px;font-weight:800;color:var(--wood-dark)}
+.cv-two-keys,.cv-two-seq{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.cv-two-keys i,.cv-two-seq i{font-style:normal;font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:7px}
+.cv-two-keys i.l,.cv-two-seq i.l{background:#E8EFE6;color:#4E7154}
+.cv-two-keys i.r,.cv-two-seq i.r{background:var(--accent-soft);color:var(--wood-dark)}
+.cv-two-seq em{font-style:normal;font-size:9px;color:var(--ink-faint)}
+
+/* ---------- 태블릿 가로: 3·4주차 ---------- */
+@media (min-width:900px) and (orientation:landscape){
+  .me-board{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:9px}
+  .me-palette{margin-top:8px;gap:6px}
+  .me-palette .value-card{min-width:58px;padding:5px 7px}
+  .me-palette .value-card .vc-fig{height:30px}
+  .me-score{margin-top:8px}
+  .nv-row{gap:7px;margin-top:9px}
+  .nv-card{padding:8px 5px}
+  .nv-fig{height:44px}
+  .nv-match{gap:8px}
+  .hold-strip{margin-top:9px;padding:9px 12px 11px}
+  .lp-board{gap:6px;margin-top:8px}
+  .lp-slot{padding:7px 4px}
+  .eighth-board{margin-top:9px}
+  .eighth-cell{min-height:56px}
+  .meter-panel{margin-top:9px;padding:11px}
+  .chord-pads{margin-top:9px;gap:7px}
+  .chord-pad{padding:11px 6px}
+  .hr-tabs{margin-top:8px}
+  .bass-cards{margin-top:9px}
+  .th-stage{margin-top:9px;min-height:120px;padding:10px}
+  .score-box{margin-top:8px;padding:6px 6px 2px}
+  .score-box.small{max-width:520px;margin-left:auto;margin-right:auto}
+  .song-beatline{margin-top:6px}
+  .recital-result{margin-top:12px;padding-top:12px}
+  .cv-values,.cv-beatboxes{gap:6px}
+  .mm-slots{margin-top:8px}
+}
+@media (max-width:520px){
+  .bass-cards{grid-template-columns:1fr;gap:6px}
+  .bass-card{min-height:0}
+  .nv-match{gap:7px}
+  .lp-board{gap:5px}
+  .lp-note{font-size:13px;padding:7px 2px}
+  .me-note{padding:2px 5px}
+  .rs-note .rs-lb{display:none}
+  .rhythm-strip{padding:6px 6px 2px;gap:4px}
+  .eighth-board{gap:4px}
+  .eighth-pair{padding:4px;gap:3px}
+  .th-target{min-width:72px;padding:8px 10px}
+  .cv-values{gap:5px}
+  .cv-value-card{padding:7px 3px}
+  .cv-value-card span{font-size:8.5px}
+  .cv-plan{gap:4px}
+  .cv-plan-m{padding:5px 3px}
+  .cv-plan-m .rh,.cv-plan-m .lh{font-size:7.5px}
+}
+
+/* ---------- 27일 연습 컨트롤 ---------- */
+.ss-controls{display:grid;gap:0}
+@media (min-width:900px) and (orientation:landscape){
+  .ss-controls{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+  .ss-controls .row{margin-top:4px !important}
+  .song-score{max-width:560px}
+  .score-svg{max-height:182px;width:auto;max-width:100%;margin:0 auto}
+  .song-score-step .score-legend{margin-top:6px}
+  .song-score-step .score-box{padding:4px 6px 0;margin-top:8px}
+  .song-beatline{margin-top:7px;min-height:24px}
+  .recital-stage .score-svg{max-height:182px}
+}
+
+/* ---------- 두 손 색 구분 ---------- */
+.hp-hands{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hp-hand{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px}
+.hp-hand::before{content:"";width:8px;height:8px;border-radius:50%}
+.hp-hand.r{background:#FFF3E2;color:var(--wood-dark)}
+.hp-hand.r::before{background:#C79767}
+.hp-hand.l{background:#E8EFE6;color:#4E7154}
+.hp-hand.l::before{background:#7F9C82}
+
+/* ---------- 태블릿 가로: 건반이 있는 활동은 좌우 2단 ---------- */
+@media (min-width:900px) and (orientation:landscape){
+  .two-hand-drill,.chord-lab,.hand-play{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:6px 22px;align-items:start}
+  .two-hand-drill > *,.chord-lab > *,.hand-play > *{grid-column:1;min-width:0}
+  .two-hand-drill > .step-p,.chord-lab > .step-p,.hand-play > .step-p{grid-column:1/-1;margin-top:0}
+  .two-hand-drill > .guardian,.chord-lab > .guardian,.hand-play > .guardian{grid-column:1/-1}
+  .two-hand-drill > .row,.chord-lab > .row,.hand-play > .row{margin-top:4px !important}
+  .two-hand-drill > .th-stage,.chord-lab > .chord-pads,.hand-play > .hp-slots{margin-top:4px}
+  .two-hand-drill > .th-stage{min-height:104px;padding:10px}
+  .two-hand-drill > .composer-foot,.chord-lab > .composer-foot,.hand-play > .composer-foot{margin-top:6px}
+  .two-hand-drill > .keyboard-wrap{grid-column:2;grid-row:2 / span 5;margin-top:0;align-self:center}
+  .chord-lab > .keyboard-wrap{grid-column:2;grid-row:2 / span 6;margin-top:0;align-self:start}
+  .hand-play > .keyboard-wrap{grid-column:2;grid-row:2 / span 5;margin-top:0;align-self:center}
+  .two-hand-drill > .keyboard,.chord-lab > .keyboard,.hand-play > .keyboard{height:170px}
+  .chord-lab > .chord-pads{gap:7px}
+  .chord-lab > .chord-pad{padding:10px 6px}
+  .hand-play > .feedback-line{margin-top:4px}
+  .hand-play > .hp-hands{margin-top:4px}
+}
+
+/* ============================================================
+   2~4주차 — 옥타브 · 오선 · 연습곡 · 박
+   ============================================================ */
+
+/* ---------- 이번 주 연습곡 (홈) ---------- */
+.song-week-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:20px;background:linear-gradient(160deg,#F7EBD8,#F1E0C8);border:1px solid rgba(214,185,150,.55);box-shadow:var(--shadow-sm);margin-top:2px}
+.song-week-card:active{transform:scale(.995)}
+.swc-art{flex:none;width:46px;height:46px;border-radius:15px;background:rgba(255,255,255,.65);display:grid;place-items:center;font-size:22px}
+.swc-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.swc-title{font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:#4A3524}
+.swc-sub{font-size:11.5px;font-weight:700;color:#8A6A4A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swc-tip{font-size:11px;color:#8A7358;line-height:1.4;margin-top:2px}
+.swc-go{flex:none;color:#8B5F3B}
+
+/* ---------- 연습곡 화면 ---------- */
+.song-top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}
+.song-tip-card{padding:16px 18px}
+.song-controls{margin-top:12px;padding:14px 16px}
+.song-controls .row{align-items:center}
+.song-display{margin-top:12px;padding:16px 18px}
+.song-solfege{font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--slate);background:var(--cream);border-radius:12px;padding:10px 13px;line-height:1.5}
+.song-phrases{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.song-phrase{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);text-align:left}
+.song-phrase:active{transform:scale(.98);border-color:var(--wood)}
+.sp-num{font-size:9.5px;font-weight:800;color:var(--ink-faint)}
+.sp-notes{font-size:13px;font-weight:800;color:var(--slate)}
+.song-staff-grid{display:grid;gap:8px;margin-top:12px}
+.song-staff-cell{width:100%;max-width:390px;margin:0 auto}
+.song-staff-cell .staff-wrap{max-width:100%;background:linear-gradient(180deg,#FFFDF9,#FBF5EA);border:1px solid var(--line);border-radius:12px;padding:4px 4px 0}
+.song-staff-cell .staff-svg{max-height:none;width:100%;height:auto}
+.song-kbd{margin-top:12px;max-width:430px}
+.song-kbd .keyboard{height:150px}
+.song-rhythm{margin-top:12px}
+@media (min-width:900px) and (orientation:landscape){
+  .song-phrases{grid-template-columns:repeat(4,1fr)}
+  .song-staff-grid{grid-template-columns:repeat(2,1fr);gap:6px}
+  .song-kbd{max-width:100%}
+  .song-kbd .keyboard{height:120px}
+  .song-display{padding:12px 16px}
+}
+
+/* ---------- 수업 1단계 준비 루틴 ---------- */
+.routine-box{margin-top:14px;border:1px solid #E2D6C3;border-radius:16px;background:linear-gradient(180deg,#FFFDF8,#FBF4E8);overflow:hidden}
+.routine-box summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 14px;font-size:12.5px;font-weight:800;color:#7A5A3A;cursor:pointer}
+.routine-box summary::-webkit-details-marker{display:none}
+.routine-badge{font-size:10px;font-weight:800;background:var(--wood);color:#FFF8EE;padding:3px 8px;border-radius:999px}
+.routine-box summary .chev{margin-left:auto;transition:transform .2s ease;color:#A98D6B}
+.routine-box[open] summary .chev{transform:rotate(180deg)}
+.routine-body{padding:0 14px 12px;display:grid;gap:10px}
+.routine-label{display:block;font-size:10.5px;font-weight:800;color:var(--wood-dark);letter-spacing:.02em}
+.routine-checks{display:grid;gap:5px}
+.routine-check{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;background:var(--paper);border:1px solid var(--line-soft);font-size:11.5px;color:var(--ink-soft);text-align:left}
+.routine-check i{flex:none;width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line);background:#fff;position:relative}
+.routine-check.on{border-color:#CBDCC6;background:#F1F7EF;color:#4E7154}
+.routine-check.on i{background:#7F9C82;border-color:#6E9473}
+.routine-check.on i::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#fff;font-weight:800}
+.routine-recall,.routine-song{display:flex;flex-direction:column;gap:5px;padding-top:8px;border-top:1px dashed var(--line-soft)}
+.rr-head{display:flex;flex-direction:column;gap:1px}
+.rr-head b{font-size:11.5px;font-weight:800;color:var(--ink)}
+.routine-recall .btn,.routine-song .btn{align-self:flex-start;margin-top:2px}
+.routine-staff .staff-wrap{max-width:100%;padding:2px 4px 0;background:#FFFDF9;border:1px solid var(--line-soft);border-radius:10px}
+.routine-staff .staff-svg{max-height:108px}
+.routine-rhythm{margin-top:2px}
+.routine-rhythm .rhythm-strip{background:#FFFDF9}
+.routine-skip{font-size:10px;color:var(--ink-faint);margin-top:2px}
+
+/* ---------- 옥타브 ---------- */
+.oct-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.oct-card{display:flex;flex-direction:column;gap:1px;align-items:center;padding:12px 6px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line)}
+.oct-card b{font-size:17px;font-weight:800;color:var(--slate)}
+.oct-card span{font-size:10.5px;color:var(--ink-faint);font-weight:700}
+.oct-card .oct-hz{font-size:9.5px;margin-top:2px}
+.oct-card.on{border-color:var(--wood);background:#FFF7EA}
+.oct-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
+.oct-slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);min-height:72px;justify-content:center}
+.oct-slot .os-num{font-size:9.5px;font-weight:800;color:var(--ink-faint)}
+.oct-slot b{font-size:11.5px;font-weight:800;color:var(--slate)}
+.oct-slot.high{background:#FFF7EA;border-color:var(--wood-soft)}
+.oct-slot.now{box-shadow:0 0 0 3px rgba(180,133,91,.2)}
+
+/* ---------- 높은음자리표 ---------- */
+.clef-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.clef-choice{display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);text-align:left}
+.clef-choice .cc-lb{font-size:10px;font-weight:800;color:var(--ink-faint)}
+.clef-choice .cc-staff .staff-wrap{padding:2px 2px 0;border:none;background:transparent}
+.clef-choice .cc-staff .staff-svg{max-height:104px}
+.clef-choice.right{border-color:#8FB393;background:#F1F7EF}
+.clef-choice.wrong{border-color:#DDB0A6;background:#FBF1EF}
+
+/* ---------- 악보 읽기 ---------- */
+.mr-options{display:grid;gap:10px;margin-top:12px}
+.mr-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line);text-align:left}
+.mr-opt .rr-label{flex:none;width:26px;height:26px;border-radius:8px;background:var(--cream-2);color:var(--ink-soft);display:grid;place-items:center;font-weight:800;font-size:12px}
+.mr-opt .staff-wrap{flex:1;min-width:0;padding:2px 2px 0;border:none;background:transparent}
+.mr-opt .staff-svg{max-height:112px}
+.mr-opt.right{border-color:#8FB393;background:#F1F7EF}
+.mr-opt.wrong{border-color:#DDB0A6;background:#FBF1EF}
+
+/* ---------- 박 ---------- */
+.pulse-compare{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.pulse-compare-card{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line);text-align:left}
+.pulse-compare-card b{font-size:13px;font-weight:800}
+.pulse-compare-card span{font-size:10.5px;color:var(--ink-faint)}
+.pulse-compare-card.on{border-color:var(--wood);background:#FFF7EA}
+.pc-dots{display:flex;gap:5px;align-items:center;margin-top:5px}
+.pc-dots i{width:9px;height:9px;border-radius:50%;background:var(--cream-3)}
+.pc-dots i.on{background:var(--wood);transform:scale(1.25)}
+.pc-dots.uneven{gap:3px}
+.pc-dots.uneven i{width:7px;height:7px}
+.pc-dots.uneven i:nth-child(2){margin-left:8px}
+.pc-dots.uneven i:nth-child(3){margin-left:2px}
+.pc-dots.uneven i:nth-child(4){margin-left:12px}
+.pulse-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.pulse-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line)}
+.pulse-card .pc-num{font-size:10px;font-weight:800;color:var(--ink-faint)}
+.pulse-card b{font-size:15px;font-weight:800;color:var(--slate)}
+.pulse-card.on{background:var(--accent-soft);border-color:var(--wood-soft)}
+.pulse-card.on b{color:var(--wood-dark)}
+.pulse-card.now{box-shadow:0 0 0 3px rgba(180,133,91,.2)}
+.pulse-card.hit{transform:scale(1.06);box-shadow:0 0 0 3px rgba(217,149,79,.4)}
+
+/* ---------- 개념 그림 추가 ---------- */
+.cv-oct-row{display:flex;align-items:center;gap:6px;justify-content:center}
+.cv-oct-card{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--line);flex:1}
+.cv-oct-card b{font-size:12.5px;font-weight:800;color:var(--slate)}
+.cv-oct-card span{font-size:9.5px;color:var(--ink-faint)}
+.cv-oct-card.high{background:#FFF7EA;border-color:var(--wood-soft)}
+.cv-oct-arrow{font-size:11px;color:var(--ink-faint)}
+.cv-staff-lines{display:grid;gap:7px}
+.cv-sl-row{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:11px;background:var(--paper);border:1px solid var(--line-soft)}
+.cv-sl-lb{flex:none;width:88px;font-size:10.5px;font-weight:800;color:var(--ink-soft)}
+.cv-sl-dots{display:flex;gap:9px}
+.cv-sl-dots i{display:block;width:44px;height:2px;background:#C9B79C;border-radius:2px}
+.cv-sl-dots.spaces{gap:22px}
+.cv-sl-dots.spaces i{width:2px;height:16px}
+.cv-clef-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-clef-col .staff-wrap{padding:2px;border-radius:10px;background:var(--paper)}
+.cv-clef-col .staff-svg{max-height:106px}
+.cv-clef-cap{display:block;font-size:9.5px;font-weight:800;color:var(--ink-faint);margin-bottom:2px}
+.cv-pulse-row{display:flex;gap:6px;justify-content:center}
+.cv-pulse-dot{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);font-size:9.5px;font-weight:800;color:var(--ink-faint)}
+.cv-pulse-dot.on{background:var(--accent-soft);border-color:var(--wood-soft);color:var(--wood-dark)}
+.cv-pulse-dot.strong{border-color:var(--wood);box-shadow:inset 0 0 0 2px rgba(180,133,91,.15)}
+.cv-measure{display:flex;align-items:center;gap:6px;justify-content:center}
+.cv-measure-box{display:flex;gap:4px;padding:6px 8px;border-top:2px solid #C9B79C;border-bottom:2px solid #C9B79C}
+.cv-measure-box i{display:grid;place-items:center;width:30px;height:26px;border-radius:7px;background:var(--paper);border:1px solid var(--line);font-style:normal;font-size:11px;font-weight:800;color:var(--ink-soft)}
+.cv-measure-box i.strong{background:var(--accent-soft);border-color:var(--wood-soft);color:var(--wood-dark)}
+.cv-barline{font-size:20px;font-weight:300;color:#B9A283}
+@media (max-width:520px){
+  .cv-oct-card{padding:6px 4px}
+  .cv-oct-card b{font-size:10.5px}
+  .cv-sl-lb{width:74px;font-size:9.5px}
+  .cv-sl-dots i{width:28px}
+  .cv-clef-pair{gap:5px}
+  .cv-clef-col .staff-svg{max-height:88px}
+  .clef-choice .cc-staff .staff-svg{max-height:88px}
+  .mr-opt .staff-svg{max-height:96px}
+  .oct-card b{font-size:15px}
+  .song-kbd .keyboard{height:170px}
+}
+.me-score-box{margin-top:10px;border:1px solid var(--line-soft);border-radius:12px;background:var(--paper);overflow:hidden}
+.me-score-box summary{list-style:none;cursor:pointer;padding:8px 12px;font-size:11px;font-weight:800;color:var(--ink-soft)}
+.me-score-box summary::-webkit-details-marker{display:none}
+.me-score-box summary::after{content:"▾";float:right;color:var(--ink-faint)}
+.me-score-box[open] summary::after{content:"▴"}
+.me-score-box .me-score{padding:2px 8px 8px}

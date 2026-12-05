@@ -2,7 +2,8 @@
    screens/home.js — 홈 (1주차 · 2주차 전환)
    ============================================================ */
 
-import { h, icon } from '../ui.js';
+import { h, icon, ICON } from '../ui.js';
+import { repertoireForWeek } from '../repertoire.js';
 
 const heroArtSvg = `
 <svg viewBox="0 0 340 210" role="img" aria-label="피아노 건반 그림">
@@ -31,6 +32,18 @@ const COPY = {
     title: '오선 위에<br><em>내 음표</em>를 그려요.',
     doneSub: 'Day 8부터 Day 14까지 모두 마쳤어요. 만든 악보는 학습 기록에서 다시 볼 수 있어요.',
     sub: '도 찾기부터 오선 악보까지, 하루 15~20분이면 충분해요.',
+  },
+  3: {
+    titleDone: '3주차도 다 채웠어요.<br><em>내 악보</em>를 다시 읽어 봐요.',
+    title: '오선 위에서<br><em>음을 읽어요</em>.',
+    doneSub: 'Day 15부터 Day 21까지 모두 마쳤어요. 만든 악보는 학습 기록에서 다시 볼 수 있어요.',
+    sub: '오선·높은음자리표·가운데 도부터 솔까지, 악보 읽기의 첫걸음이에요. 하루 15~20분이면 충분해요.',
+  },
+  4: {
+    titleDone: '4주차도 다 채웠어요.<br><em>내 리듬곡</em>을 들어 봐요.',
+    title: '박자와 리듬으로<br><em>내 리듬곡</em>을 만들어요.',
+    doneSub: 'Day 22부터 Day 28까지 모두 마쳤어요. 만든 리듬곡은 학습 기록에서 다시 들을 수 있어요.',
+    sub: '박·음표 길이·쉼표·마디를 익히고, 나만의 4마디 리듬곡을 완성해요. 하루 15~20분이면 충분해요.',
   },
 };
 
@@ -171,6 +184,24 @@ export function renderHome(root, ctx) {
     card.append(b);
   }
   root.append(card);
+
+  /* ---------- 이번 주 연습곡 ---------- */
+  const song = repertoireForWeek(week.number);
+  root.append(h('div', { class: 'section-title' },
+    h('h2', { text: '이번 주 연습곡' }),
+    h('span', { class: 'link', text: '여러 날에 걸쳐' })
+  ));
+  const songCard = h('button', { class: 'song-week-card', type: 'button' },
+    h('span', { class: 'swc-art', text: '🎵' }),
+    h('span', { class: 'swc-body' },
+      h('span', { class: 'swc-title', text: song.title }),
+      h('span', { class: 'swc-sub', text: song.solfege }),
+      h('span', { class: 'swc-tip', text: song.tip })
+    ),
+    h('span', { class: 'swc-go', html: ICON.arrow })
+  );
+  songCard.addEventListener('click', () => ctx.openSong(week.number));
+  root.append(songCard);
 
   /* ---------- 그 주의 여정 ---------- */
   root.append(h('div', { class: 'section-title' },

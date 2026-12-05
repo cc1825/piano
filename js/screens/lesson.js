@@ -85,6 +85,9 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
     body.innerHTML = '';
     const actx = {
       store,
+      course: ctx.course,
+      go: ctx.go,
+      openSong: ctx.openSong,
       day,
       week,
       settings: store.settings,
