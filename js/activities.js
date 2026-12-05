@@ -1144,8 +1144,8 @@ function handMap(step, ctx) {
   const detail = h('div', {
     class: 'hand-detail',
     style: {
-      marginTop: '12px', padding: '14px 16px', borderRadius: '16px', background: 'var(--cream)',
-      border: '1px solid var(--line-soft)', minHeight: '64px', display: 'flex', alignItems: 'center', gap: '12px',
+      marginTop: '10px', padding: '13px 15px', borderRadius: '16px', background: 'var(--cream)',
+      border: '1px solid var(--line-soft)', minHeight: '62px', display: 'flex', alignItems: 'center', gap: '12px',
     },
   });
   const detailNum = h('span', {
@@ -1155,48 +1155,52 @@ function handMap(step, ctx) {
     },
     text: '?',
   });
-  const detailText = h('div', {}, h('div', { style: { fontWeight: '800', fontSize: '15px' }, text: '손가락을 눌러 보세요' }),
+  const detailText = h('div', {},
+    h('div', { style: { fontWeight: '800', fontSize: '15px' }, text: '손가락을 눌러 보세요' }),
     h('div', { class: 'tiny muted', text: '번호와 이름, 그리고 그 손가락으로 누르는 건반을 알려줘요.' }));
   detail.append(detailNum, detailText);
   el.append(detail);
 
-  const figWrap = h('div', { style: { marginTop: '8px' } });
-  const svg = handSvg({
-    interactive: true,
-    onFinger: (n) => {
-      const item = step.map.find((m) => m.finger === n);
-      if (!item) return;
-      audio.stopAll();
-      audio.play(item.midi, { dur: 1.0, vel: 0.85 });
-      tapped.add(n);
-      detailNum.textContent = String(n);
-      detailText.innerHTML = '';
-      detailText.append(
-        h('div', { style: { fontWeight: '800', fontSize: '15px' }, text: `${n}번 · ${item.name} 손가락` }),
-        h('div', { class: 'tiny muted', text: `이 손가락으로 ${noteLabel(item.midi, noteStyle(ctx))}를 눌러요. 소리를 들어 보세요.` })
-      );
-      renderChecks();
-      if (tapped.size === step.map.length) {
-        el.append(h('div', { class: 'mission-ok', style: { marginTop: '10px' } },
-          h('span', { html: ICON.check }), h('span', { text: '다섯 손가락을 모두 만났어요!' })));
-        if (ctxProgress) ctxProgress();
-      }
-    },
-  });
+  function selectFinger(n) {
+    const item = step.map.find((m) => m.finger === n);
+    if (!item) return;
+    audio.stopAll();
+    audio.play(item.midi, { dur: 1.0, vel: 0.85 });
+    tapped.add(n);
+    detailNum.textContent = String(n);
+    detailText.innerHTML = '';
+    detailText.append(
+      h('div', { style: { fontWeight: '800', fontSize: '15px' }, text: `${n}번 · ${item.name} 손가락` }),
+      h('div', { class: 'tiny muted', text: `이 손가락으로 ${noteLabel(item.midi, noteStyle(ctx))}를 눌러요. 소리를 들어 보세요.` })
+    );
+    renderChecks();
+    if (tapped.size === step.map.length && !el.querySelector('.mission-ok')) {
+      el.append(h('div', { class: 'mission-ok', style: { marginTop: '10px' } },
+        h('span', { html: ICON.check }), h('span', { text: '다섯 손가락을 모두 만났어요!' })));
+      if (ctxProgress) ctxProgress();
+    }
+  }
+
+  const figWrap = h('div', { style: { marginTop: '6px' } });
+  const svg = handSvg({ interactive: true, onFinger: selectFinger });
   figWrap.append(svg);
   el.append(figWrap);
 
-  const checks = h('div', { class: 'row wrap', style: { gap: '7px', marginTop: '12px' } });
+  const checks = h('div', { class: 'row wrap', style: { gap: '7px', marginTop: '10px' } });
   el.append(checks);
+
   function renderChecks() {
     checks.innerHTML = '';
     step.map.forEach((m) => {
       const on = tapped.has(m.finger);
-      checks.append(h('span', {
+      const b = h('button', {
         class: 'pill' + (on ? ' sage' : ''),
-        style: { opacity: on ? '1' : '.55' },
+        type: 'button',
+        style: { opacity: on ? '1' : '.75', border: '1px solid ' + (on ? '#BFD4BC' : 'var(--line)'), background: on ? '' : 'var(--paper)', minHeight: '40px', padding: '7px 12px', cursor: 'pointer' },
         text: `${m.finger} ${m.name}`,
-      }));
+      });
+      b.addEventListener('click', () => selectFinger(m.finger));
+      checks.append(b);
     });
   }
   renderChecks();

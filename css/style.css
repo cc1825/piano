@@ -619,7 +619,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .beat-dots i.on{background:var(--wood);transform:scale(1.28)}
 
 /* ---------- 손가락 그림 ---------- */
-.hand-fig{max-width:330px;margin:0 auto}
+.hand-fig{max-width:300px;margin:0 auto}
 .hand-fig-svg{width:100%;height:auto;display:block;touch-action:manipulation;margin:0 auto}
 .hand-fig-svg g[data-finger]{cursor:pointer}
 .hand-fig-svg g[data-finger]:active rect{fill:#F6CFA2}
