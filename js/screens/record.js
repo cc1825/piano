@@ -141,7 +141,7 @@ export function renderRecord(root, ctx) {
   if (store.compositions.length) {
     const list = h('div', { class: 'song-list' });
     const sourceLabel = {
-      staff: '오선 악보', rhythm4: '리듬곡', rhythm: '리듬', length: '짧고 긴 소리',
+      staff: '오선 악보', rhythm4: '리듬곡', rhythm: '리듬', length: '짧고 긴 소리', octave: '낮은 도·높은 도',
       hands: '두 손 연주', chord: '화음', expression: '표현', recital: '첫 연주회', composer: '', week2: '',
     };
     store.compositions.forEach((comp) => {
