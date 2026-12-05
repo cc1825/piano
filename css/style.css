@@ -844,8 +844,8 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .ws-count{flex:none;min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
 .ws-next{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:2px;padding-top:11px;border-top:1px dashed var(--line)}
 .ws-next b{font-size:13px;font-weight:800;color:var(--ink)}
-.song-staff{margin-top:9px;background:var(--paper);border:1px solid var(--line-soft);border-radius:12px;padding:3px 3px 0}
-.song-staff .staff-svg{max-height:118px}
+.song-staff{margin:9px auto 0;width:fit-content;max-width:100%;background:var(--paper);border:1px solid var(--line-soft);border-radius:12px;padding:6px 6px 2px}
+.song-staff .staff-preview{max-width:340px;margin:0 auto}
 .song-note.now{background:var(--accent-soft);border-color:var(--wood-soft);color:var(--wood-dark)}
 
 /* 건너뛰어도 되는 다음 버튼 */
