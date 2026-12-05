@@ -8,7 +8,7 @@ const n = (midi, beats = 1) => ({ midi, beats });
 export const week1 = {
   id: 'w1',
   number: 1,
-  title: '피아노와 인사하기',
+  title: '피아노와 친해지기',
   subtitle: '소리를 듣고, 건반을 찾고, 나만의 첫 곡을 만들어요',
   days: [
     /* ---------------------------------------------------------- Day 1 */
