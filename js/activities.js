@@ -45,10 +45,10 @@ function lightKeyboard(kb, midi, ms = 240) {
 
 /* ---------------- 1. 소개 ---------------- */
 function routineBlock(step, ctx) {
-  const box = h('details', { class: 'routine-box', open: true });
+  const box = h('details', { class: 'routine-box' });
   box.append(h('summary', {},
     h('span', { class: 'routine-badge', text: '준비' }),
-    h('span', { text: '오늘의 준비 · 자세 체크, 지난 시간 떠올리기' }),
+    h('span', { text: '오늘의 준비 · 자세 체크 · 지난 시간 · 이번 주 연습곡' }),
     h('span', { class: 'chev', html: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>' })
   ));
   const body = h('div', { class: 'routine-body' });
