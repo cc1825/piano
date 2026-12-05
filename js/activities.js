@@ -5,7 +5,7 @@
 
 import { audio, noteLabel, fullNoteName, isBlackKey, KO_NAMES, EN_NAMES } from './audio.js';
 import { createKeyboard, preferredOctaves, preferredStart } from './keyboard.js';
-import { createStaff, staffPreview, midiToStep, stepToMidi } from './staff.js';
+import { createStaff, stepToMidi } from './staff.js';
 import { h, guardianBlock, ICON, icon, confetti } from './ui.js';
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
