@@ -1,15 +1,20 @@
 /* ============================================================
-   screens/record.js — 학습 기록
+   screens/record.js — 학습 기록 (1·2주차 전체)
    ============================================================ */
 
 import { h, ICON, fmtDateKo } from '../ui.js';
 import { audio, noteLabel } from '../audio.js';
-import { week2Preview } from '../curriculum/week1.js';
+import { staffPreview } from '../staff.js';
 
 export function renderRecord(root, ctx) {
   const { store, course } = ctx;
-  const week = course.weeks[0];
-  const stats = store.stats(week);
+  const entries = [];
+  course.weeks.forEach((w) => w.days.forEach((d) => entries.push({ week: w, day: d })));
+  const allDays = entries.map((e) => e.day);
+  const findDay = (id) => entries.find((e) => e.day.id === id);
+
+  const daysDone = allDays.filter((d) => store.isDayComplete(d.id)).length;
+  const daySpan = `${course.weeks[0].days[0].number}~${allDays[allDays.length - 1].number}`;
 
   root.innerHTML = '';
   root.append(h('div', { class: 'screen-head' },
@@ -35,29 +40,61 @@ export function renderRecord(root, ctx) {
   root.append(nameCard);
 
   /* ---------- 요약 ---------- */
+  const conceptSet = [];
+  course.weeks.forEach((w) => {
+    store.learnedConcepts(w).forEach((c) => { if (!conceptSet.includes(c)) conceptSet.push(c); });
+  });
   const statGrid = h('div', { class: 'stat-grid' });
   const stat = (v, unit, label) => h('div', { class: 'stat' },
     h('div', { class: 'sv' }, String(v), h('small', { text: unit })),
     h('div', { class: 'sl', text: label })
   );
   statGrid.append(
-    stat(stats.daysDone, `/ ${stats.daysTotal}일`, '완료한 수업'),
-    stat(stats.concepts, '개', '배운 개념'),
-    stat(stats.practices, '번', '피아노에서 해 본 활동'),
-    stat(stats.songs, '곡', '내가 만든 음악')
+    stat(daysDone, `/ ${allDays.length}일`, '완료한 수업'),
+    stat(conceptSet.length, '개', '배운 개념'),
+    stat(store.data.practices.length, '번', '피아노에서 해 본 활동'),
+    stat(store.compositions.length, '곡', '내가 만든 음악')
   );
   root.append(statGrid);
 
+  /* ---------- 주차별 진행 ---------- */
+  root.append(h('div', { class: 'section-title' }, h('h2', { text: '주차별 진행' })));
+  const weekCard = h('div', { class: 'card week-summary' });
+  course.weeks.forEach((w) => {
+    const d = store.completedCount(w);
+    const t = w.days.length;
+    const p = Math.round((d / t) * 100);
+    const done = d === t;
+    const row = h('div', { class: 'ws-row' + (done ? ' done' : '') },
+      h('span', { class: 'ws-name', text: `${w.number}주차` }),
+      h('span', { class: 'ws-title', text: w.title }),
+      h('span', { class: 'ws-bar' }, h('i', { style: { width: p + '%' } })),
+      h('span', { class: 'ws-count', text: `${d}/${t}` })
+    );
+    weekCard.append(row);
+  });
+  const nextUp = entries.find((e) => !store.isDayComplete(e.day.id));
+  const nextUpBox = h('div', { class: 'ws-next' });
+  if (nextUp) {
+    nextUpBox.append(h('span', { class: 'pill gold', text: '다음 수업' }),
+      h('b', { text: `${nextUp.week.number}주차 · Day ${nextUp.day.number} ${nextUp.day.title}` }));
+  } else {
+    nextUpBox.append(h('span', { class: 'pill sage', text: '모두 완료' }),
+      h('b', { text: `Day ${daySpan}를 모두 마쳤어요. 만든 곡을 다시 들어 보세요.` }));
+  }
+  weekCard.append(nextUpBox);
+  root.append(weekCard);
+
   /* ---------- 완료한 수업 ---------- */
   root.append(h('div', { class: 'section-title' }, h('h2', { text: '완료한 수업' })));
-  const doneDays = week.days.filter((d) => store.isDayComplete(d.id));
+  const doneDays = entries.filter((e) => store.isDayComplete(e.day.id));
   if (doneDays.length) {
     const list = h('div', { class: 'rec-list' });
-    doneDays.forEach((d) => {
+    doneDays.forEach(({ week, day: d }) => {
       const p = store.dayState(d.id);
       const item = h('div', { class: 'rec-item' },
         h('span', { class: 'ri-ic', text: d.badge.icon }),
-        h('span', {}, h('span', { class: 'ri-t', text: `Day ${d.number} · ${d.title}` }),
+        h('span', {}, h('span', { class: 'ri-t', text: `${week.number}주차 · Day ${d.number} · ${d.title}` }),
           h('span', { class: 'ri-s', text: `${fmtDateKo(p.completedAt)} 완료 · ${d.badge.title}` })),
         h('button', { class: 'ri-act', type: 'button', text: '다시 보기' })
       );
@@ -71,10 +108,9 @@ export function renderRecord(root, ctx) {
 
   /* ---------- 배운 개념 ---------- */
   root.append(h('div', { class: 'section-title' }, h('h2', { text: '배운 개념' })));
-  const concepts = store.learnedConcepts(week);
-  if (concepts.length) {
+  if (conceptSet.length) {
     const chips = h('div', { class: 'concept-chips' });
-    concepts.forEach((c) => chips.append(h('span', { class: 'concept-chip learned', text: c })));
+    conceptSet.forEach((c) => chips.append(h('span', { class: 'concept-chip learned', text: c })));
     root.append(chips);
   } else {
     root.append(h('div', { class: 'empty-state' }, '수업을 마치면 오늘 배운 개념이 여기에 모여요.'));
@@ -85,11 +121,11 @@ export function renderRecord(root, ctx) {
   if (store.data.practices.length) {
     const list = h('div', { class: 'rec-list' });
     store.data.practices.slice().reverse().forEach((p) => {
-      const day = week.days.find((d) => d.id === p.dayId);
+      const found = findDay(p.dayId);
       list.append(h('div', { class: 'rec-item' },
         h('span', { class: 'ri-ic', text: '🎹' }),
         h('span', {}, h('span', { class: 'ri-t', text: p.text }),
-          h('span', { class: 'ri-s', text: `${day ? `Day ${day.number}` : ''} · ${fmtDateKo(p.at)}` }))
+          h('span', { class: 'ri-s', text: `${found ? `${found.week.number}주차 · Day ${found.day.number}` : ''} · ${fmtDateKo(p.at)}` }))
       ));
     });
     root.append(list);
@@ -108,11 +144,24 @@ export function renderRecord(root, ctx) {
       let playing = false;
       const playBtn = h('button', { class: 'song-play', type: 'button', 'aria-label': '재생' }, h('span', { html: ICON.play }));
       const titleEl = h('div', { class: 'song-title', text: comp.title });
-      const meta = h('div', { class: 'song-meta', text: `${fmtDateKo(comp.at)} · ${comp.notes.length}개 소리` });
+      const isStaff = comp.source === 'staff';
+      const foundDay = comp.dayId ? findDay(comp.dayId) : null;
+      const metaText = [
+        foundDay ? `${foundDay.week.number}주차 Day ${foundDay.day.number}` : null,
+        fmtDateKo(comp.at),
+        isStaff ? '오선 악보' : `${comp.notes.length}개 소리`,
+      ].filter(Boolean).join(' · ');
+      const meta = h('div', { class: 'song-meta', text: metaText });
       const delBtn = h('button', { class: 'song-del', type: 'button', text: '삭제' });
-      const card = h('div', { class: 'song-card' },
+      const card = h('div', { class: 'song-card' + (isStaff ? ' has-staff' : '') },
         h('div', { class: 'song-top' }, playBtn, h('div', { style: { flex: '1', minWidth: '0' } }, titleEl, meta), delBtn)
       );
+
+      if (isStaff) {
+        const preview = staffPreview(comp.notes.filter((n) => !n.rest).map((n) => n.midi));
+        card.append(h('div', { class: 'song-staff' }, preview));
+      }
+
       const notesRow = h('div', { class: 'song-notes' });
       comp.notes.forEach((n) => {
         notesRow.append(h('span', { class: 'song-note' + (n.rest ? ' rest' : ''), text: n.rest ? '쉼' : noteLabel(n.midi, store.settings.noteStyle) }));
@@ -133,6 +182,12 @@ export function renderRecord(root, ctx) {
         const steps = comp.notes.map((n) => ({ midi: n.rest ? null : n.midi, beats: n.beats, rest: n.rest }));
         audio.sequence(steps, {
           bpm: 92,
+          onStep: (i) => {
+            const t = card.querySelectorAll('.song-note')[i];
+            if (t) { t.classList.add('now'); setTimeout(() => t.classList.remove('now'), 240); }
+            const head = card.querySelectorAll('.staff-note')[i];
+            if (head) { head.classList.add('is-on'); setTimeout(() => head.classList.remove('is-on'), 240); }
+          },
           onEnd: () => { playing = false; playBtn.innerHTML = ICON.play; },
         });
       });
@@ -157,7 +212,7 @@ export function renderRecord(root, ctx) {
       list.append(card);
     });
     root.append(list);
-    root.append(h('p', { class: 'tiny muted mt-8', text: '곡을 누르면 ▶ 로 다시 들을 수 있어요.' }));
+    root.append(h('p', { class: 'tiny muted mt-8', text: '▶ 를 누르면 다시 들을 수 있어요. 오선 악보는 악보 그대로 남아 있어요.' }));
   } else {
     root.append(h('div', { class: 'empty-state' }, h('div', { class: 'es-ic', text: '🎵' }), '아직 만든 곡이 없어요.', h('br'), 'Day 7에서 첫 곡을 만들면 여기에 저장돼요.'));
   }
@@ -167,9 +222,9 @@ export function renderRecord(root, ctx) {
   if (store.reflections.length) {
     const list = h('div', { class: 'rec-list' });
     store.reflections.forEach((r) => {
-      const day = week.days.find((d) => d.id === r.dayId);
+      const found = findDay(r.dayId);
       list.append(h('div', { class: 'reflect-item' },
-        h('div', { class: 'reflect-q', text: `${day ? `Day ${day.number}` : ''} · ${r.question}` }),
+        h('div', { class: 'reflect-q', text: `${found ? `${found.week.number}주차 · Day ${found.day.number}` : ''} · ${r.question}` }),
         h('div', { class: 'reflect-a', text: r.answer }),
         h('div', { class: 'tiny muted', style: { marginTop: '6px' }, text: fmtDateKo(r.at) })
       ));
@@ -178,19 +233,6 @@ export function renderRecord(root, ctx) {
   } else {
     root.append(h('div', { class: 'empty-state' }, '수업 마지막에 적은 소감이 여기에 남아요.'));
   }
-
-  /* ---------- 다음에 배울 내용 ---------- */
-  root.append(h('div', { class: 'section-title' }, h('h2', { text: '다음에 배울 내용' })));
-  const next = h('div', { class: 'next-card' });
-  next.append(h('span', { class: 'pill sage', text: `${week2Preview.number}주차 예고` }));
-  next.append(h('h3', { style: { marginTop: '10px' }, text: week2Preview.title }));
-  const list = h('ul', { class: 'next-list' });
-  week2Preview.days.forEach((d) => {
-    list.append(h('li', {}, h('span', { class: 'nd', text: `D${d.day}` }), h('span', {}, h('b', { text: d.title + ' · ' }), d.desc)));
-  });
-  next.append(list);
-  next.append(h('p', { class: 'tiny', style: { marginTop: '12px', color: '#4F6653' }, text: week2Preview.note }));
-  root.append(next);
 
   /* ---------- 배지 ---------- */
   if (store.achievements.length) {

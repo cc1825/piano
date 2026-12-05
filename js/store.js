@@ -10,7 +10,7 @@ const EMPTY = () => ({
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
   name: '',
-  settings: { noteStyle: 'ko', showGroups: false, octave: 4 },
+  settings: { noteStyle: 'ko', showGroups: false, octave: 4, weekIndex: 0 },
   progress: {},        // { 'w1-d1': { stepsDone:[], currentStep:0, startedAt, completedAt } }
   practices: [],       // [{ key, dayId, stepId, text, at }]
   compositions: [],    // [{ id, title, notes:[{midi,beats,rest}], dayId, at }]

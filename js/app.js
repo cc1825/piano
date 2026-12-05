@@ -4,7 +4,7 @@
 
 import { store } from './store.js';
 import { audio } from './audio.js';
-import { COURSE } from './curriculum/index.js';
+import { COURSE, findDay } from './curriculum/index.js';
 import { renderHome } from './screens/home.js';
 import { renderLesson } from './screens/lesson.js';
 import { renderExplore } from './screens/explore.js';
@@ -16,15 +16,26 @@ const tabbar = document.getElementById('tabbar');
 const weekBadge = document.getElementById('weekBadge');
 const brandBtn = document.getElementById('brandBtn');
 
-const week = COURSE.weeks[0];
 let cleanup = null;
-const state = { screen: 'home', dayId: null };
+const state = {
+  screen: 'home',
+  dayId: null,
+  weekIndex: Math.max(0, Math.min(COURSE.weeks.length - 1, Number(store.settings.weekIndex) || 0)),
+};
+
+const currentWeek = () => COURSE.weeks[Math.max(0, Math.min(COURSE.weeks.length - 1, state.weekIndex))];
 
 const ctx = {
   store,
   course: COURSE,
   go,
   openLesson,
+  getWeekIndex: () => state.weekIndex,
+  setWeek: (i) => {
+    state.weekIndex = Math.max(0, Math.min(COURSE.weeks.length - 1, i));
+    store.setSetting('weekIndex', state.weekIndex);
+    updateBadge();
+  },
 };
 
 function setTab(tab) {
@@ -43,6 +54,7 @@ function clearCleanup() {
 }
 
 function updateBadge() {
+  const week = currentWeek();
   const done = store.completedCount(week);
   weekBadge.textContent = `${week.number}주차 · ${done}/${week.days.length}`;
 }
@@ -58,6 +70,7 @@ function render(tab, opts = {}) {
     cleanup = null;
     renderHome(view, ctx);
   } else if (tab === 'lesson') {
+    const week = currentWeek();
     const d = store.dayInProgress(week) || store.nextDay(week) || week.days[week.days.length - 1];
     const dayId = opts.dayId || (state.dayId && !opts.reset ? state.dayId : d.id);
     state.dayId = dayId;
@@ -73,7 +86,16 @@ function go(tab) {
   render(tab, { reset: true });
 }
 
+function selectWeekOf(dayId) {
+  const found = findDay(COURSE, dayId);
+  if (found && found.wi !== state.weekIndex) {
+    state.weekIndex = found.wi;
+    store.setSetting('weekIndex', found.wi);
+  }
+}
+
 function openLesson(dayId, step = null) {
+  selectWeekOf(dayId);
   state.dayId = dayId;
   render('lesson', { dayId, step, reset: true });
 }
@@ -108,4 +130,4 @@ bindOverlayDismiss();
 render('home');
 
 /* 검증용 (앱 동작에는 영향 없음) */
-window.__PIANO__ = { store, audio, course: COURSE, state, go, openLesson };
+window.__PIANO__ = { store, audio, course: COURSE, state, go, openLesson, setWeek: ctx.setWeek };

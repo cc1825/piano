@@ -1,18 +1,20 @@
 /* ============================================================
    screens/lesson.js — 오늘의 수업 (7단계 진행)
+   2주차(allowSkip)는 이해 확인을 건너뛰어도 다음 단계·수업으로 갈 수 있어요.
    ============================================================ */
 
 import { h, ICON } from '../ui.js';
-import { findDay } from '../curriculum/index.js';
+import { findDay, nextAfter, nextInWeek } from '../curriculum/index.js';
 import { mountStep } from '../activities.js';
 import { celebrate } from '../overlay.js';
 
 export function renderLesson(root, ctx, dayId, startStep = null) {
   const found = findDay(ctx.course, dayId);
   if (!found) { ctx.go('home'); return; }
-  const { day } = found;
+  const { day, week } = found;
   const store = ctx.store;
   const total = day.steps.length;
+  const skipOk = !!week.allowSkip;
 
   store.startDay(day.id);
 
@@ -54,8 +56,11 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
 
   function refresh() {
     const ready = controller && controller.isReady ? controller.isReady() : true;
-    nextBtn.disabled = !ready;
-    nextBtn.setAttribute('aria-disabled', ready ? 'false' : 'true');
+    const last = stepIndex === day.steps.length - 1;
+    nextBtn.disabled = skipOk ? false : !ready;
+    nextBtn.setAttribute('aria-disabled', skipOk ? 'false' : (ready ? 'false' : 'true'));
+    nextBtn.classList.toggle('is-skip', skipOk && !ready);
+    nextBtn.textContent = last ? '오늘 수업 마치기' : (skipOk && !ready ? '건너뛰고 다음' : '다음');
   }
 
   function renderStep() {
@@ -65,7 +70,7 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
 
     head.innerHTML = '';
     head.append(h('div', { class: 'lesson-topline' },
-      h('span', { class: 'lesson-daylabel', text: `DAY ${day.number} · ${day.title}` }),
+      h('span', { class: 'lesson-daylabel', text: `${week.number}주차 · DAY ${day.number} · ${day.title}` }),
       h('span', { class: 'lesson-stepcount' },
         h('b', { text: String(stepIndex + 1) }), h('span', { text: ` / ${total}` })
       )
@@ -81,6 +86,7 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
     const actx = {
       store,
       day,
+      week,
       settings: store.settings,
       onProgress: refresh,
       step,
@@ -90,7 +96,7 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
     body.append(controller.el);
 
     prevBtn.disabled = stepIndex === 0;
-    nextBtn.textContent = stepIndex === total - 1 ? '오늘 수업 마치기' : '다음';
+    nextBtn.innerHTML = '';
     nextBtn.classList.toggle('slate', stepIndex === total - 1);
     refresh();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
@@ -105,23 +111,26 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
 
     if (stepIndex >= total - 1) {
       store.completeDay(day.id, total);
-      const isNew = store.award(day.badge);
+      store.award(day.badge);
       cleanup();
-      const isLastDay = day.number === ctx.course.weeks[0].days.length;
-      const nextDay = ctx.course.weeks[0].days.find((d) => d.number === day.number + 1);
+      const isWeekEnd = !nextInWeek(ctx.course, day.id);
+      const nextUp = nextAfter(ctx.course, day.id);
       const actions = [
         { label: '홈으로', icon: 'check', onClick: () => ctx.go('home') },
       ];
-      if (nextDay) {
-        actions.push({ label: `Day ${nextDay.number} 미리 보기`, onClick: () => ctx.openLesson(nextDay.id) });
+      if (nextUp) {
+        actions.push({
+          label: `Day ${nextUp.day.number} ${isWeekEnd ? '시작하기' : '미리 보기'}`,
+          onClick: () => ctx.openLesson(nextUp.day.id),
+        });
       } else {
         actions.push({ label: '학습 기록 보기', onClick: () => ctx.go('record') });
       }
       celebrate({
         icon: day.badge.icon,
-        title: isLastDay ? '1주차를 모두 마쳤어요!' : `Day ${day.number} 완료!`,
-        lines: isLastDay
-          ? [`${day.badge.title} 배지를 받았어요.`, '직접 만든 곡과 소감은 학습 기록에 저장되어 있어요.']
+        title: isWeekEnd ? `${week.number}주차를 모두 마쳤어요!` : `Day ${day.number} 완료!`,
+        lines: isWeekEnd
+          ? [`${day.badge.title} 배지를 받았어요.`, day.steps[total - 1].next || '다음 시간에 또 만나요.']
           : [`${day.badge.title} 배지를 받았어요.`, day.steps[total - 1].next || '다음 시간에 또 만나요.'],
         actions,
       });
