@@ -5,6 +5,16 @@
 
 const NS = 'http://www.w3.org/2000/svg';
 
+/* 기운 타원의 최외곽 접선점(중심 기준 오프셋). staff.js와 같은 식입니다.
+   기둥 바깥면을 이 점에 맞추면 음표 머리와 기둥이 각짐 없이 이어집니다. */
+function ellipseTangent(rx, ry, deg) {
+  const t = (deg * Math.PI) / 180;
+  const dx = Math.hypot(rx * Math.cos(t), ry * Math.sin(t));
+  const phi = Math.atan2(-ry * Math.sin(t), rx * Math.cos(t));
+  const dy = rx * Math.cos(phi) * Math.sin(t) + ry * Math.sin(phi) * Math.cos(t);
+  return { dx, dy };
+}
+
 /** 음표/쉼표 길이 사전 (1박 = 4분음표) */
 export const VALUES = {
   whole: { id: 'whole', beats: 4, label: '온음표', short: '4박', kind: 'note' },
@@ -43,32 +53,45 @@ export function noteGlyph(kind, { height = 46, color = 'currentColor', cls = '' 
   const filled = kind === 'quarter' || kind === 'eighth' || kind === 'eighthRest';
   const ink = color;
 
+  /* 머리: 18,44 중심 · rx 8.4 · ry 6 · -20° */
+  const HEAD = { cx: 18, cy: 44, rx: 8.4, ry: 6, deg: -20 };
+  const STEM_W = 2.4;
+  const STEM_X_SRC = 25.6; // 예전 기둥 x (8분음표 깃 경로의 기준점)
+
   const addHead = (hollow) => {
     svg.append(svgNode('ellipse', {
-      cx: 18, cy: 44, rx: 8.4, ry: 6,
-      transform: 'rotate(-20 18 44)',
+      cx: HEAD.cx, cy: HEAD.cy, rx: HEAD.rx, ry: HEAD.ry,
+      transform: `rotate(${HEAD.deg} ${HEAD.cx} ${HEAD.cy})`,
       fill: hollow ? 'none' : ink,
-      stroke: ink, 'stroke-width': hollow ? 2.4 : 0,
+      stroke: ink, 'stroke-width': hollow ? STEM_W : 0,
     }));
   };
-  const addStem = (topY = 12) => {
+  /* 기둥은 머리(빈 머리는 테두리 두께만큼 커진) 외곽선의 오른쪽 접선점에
+     바깥면을 맞추고, 끝은 타원 안쪽으로 살짝만 넣습니다. */
+  const addStem = (topY = 12, hollow = false) => {
+    const grow = hollow ? STEM_W / 2 : 0;
+    const t = ellipseTangent(HEAD.rx + grow, HEAD.ry + grow, HEAD.deg);
+    const x = HEAD.cx + t.dx - STEM_W / 2;
     svg.append(svgNode('line', {
-      x1: 25.6, y1: 42.5, x2: 25.6, y2: topY,
-      stroke: ink, 'stroke-width': 2.4, 'stroke-linecap': 'round',
+      x1: x, y1: HEAD.cy + t.dy, x2: x, y2: topY,
+      stroke: ink, 'stroke-width': STEM_W, 'stroke-linecap': 'round',
     }));
+    return x;
   };
 
   if (kind === 'whole') {
     addHead(true);
   } else if (kind === 'half') {
-    addHead(true); addStem();
+    addHead(true); addStem(12, true);
   } else if (kind === 'quarter') {
     addHead(false); addStem();
   } else if (kind === 'eighth') {
-    addHead(false); addStem(11);
+    addHead(false);
+    const sx = addStem(11);
     svg.append(svgNode('path', {
       d: 'M25.6 11 C33 16 33 25 27 30 C31 23 30 17 25.6 15 Z',
       fill: ink,
+      transform: `translate(${(sx - STEM_X_SRC).toFixed(2)} 0)`,
     }));
   } else if (kind === 'quarterRest') {
     svg.append(svgNode('path', {
