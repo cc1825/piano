@@ -6,7 +6,7 @@
 
 import { h, ICON, icon } from '../ui.js';
 import { audio, noteLabel } from '../audio.js';
-import { createKeyboard } from '../keyboard.js';
+import { createKeyboard, rangeForNotes, noteSpanOf } from '../keyboard.js';
 import { createStaff } from '../staff.js';
 import { createRhythmLine } from '../rhythm.js';
 import { repertoireForWeek, songEvents, songMeasures, songTotalBeats } from '../repertoire.js';
@@ -130,7 +130,11 @@ export function renderSong(root, ctx, weekNumber) {
     display.append(staffGrid);
   }
 
+  /* 곡에 쓰인 음역을 보고 건반 범위를 정합니다.
+     (폰처럼 좁은 화면에서는 한 옥타브 안에 들어오면 1옥타브만 크게) */
+  const span = noteSpanOf(song.notes) || { lo: 60, hi: 72 };
   kb = createKeyboard({
+    ...rangeForNotes(span.lo, span.hi),
     labels: true, ariaLabel: '연습곡 건반',
     onKey: (m) => audio.play(m, { dur: 1.0, vel: 0.85 }),
   });

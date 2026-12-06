@@ -419,6 +419,12 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   touch-action:none;
 }
 .keyboard-inner{position:relative;height:100%;display:flex;gap:0}
+/* 건반 위 − / + 옥타브 이동 줄 (폰에서 한 옥타브만 보여 줄 때) */
+.kbd-shell{width:100%}
+.kbd-oct{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:2px 2px 8px}
+.kbd-oct .ko-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--slate);font-weight:800;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.kbd-oct .ko-btn:active{transform:translateY(1px)}
+.kbd-oct .ko-label{min-width:38px;text-align:center;font-weight:800;font-size:13px;color:var(--slate)}
 .wkey{
   position:relative;flex:1 1 0;min-width:0;
   background:linear-gradient(180deg,#FFFEFA 0%,#FBF4E8 78%,#EDE2D0 100%);

@@ -5,7 +5,7 @@
    ============================================================ */
 
 import { audio, noteLabel, fullNoteName, isBlackKey } from './audio.js';
-import { createKeyboard } from './keyboard.js';
+import { createKeyboard, rangeForNotes, preferredOctaves } from './keyboard.js';
 import { createStaff, midiToStep } from './staff.js';
 import { h, guardianBlock, icon, ICON, confetti } from './ui.js';
 
@@ -22,6 +22,13 @@ function rangeFor(seq) {
   const midis = seq.flatMap((x) => x.midis || [x.midi]).filter((m) => m != null);
   const lo = Math.min(...midis);
   const hi = Math.max(...midis);
+  // 폰처럼 좁은 화면에서 한 옥타브 안에 들어오면 1옥타브만 크게 보여 줍니다.
+  const fit = rangeForNotes(lo, hi);
+  if (fit.octaves === 1) return fit;
+  if (preferredOctaves() === 1) {
+    const start = Math.max(36, Math.min(84, 12 * Math.floor(lo / 12)));
+    return { startMidi: start, octaves: 1, octaveShift: true };
+  }
   // 기본은 모든 화면과 같은 2옥타브 C3~C5. 정말 높은 음이 필요할 때만 3옥타브.
   if (lo >= 48 && hi <= 72) return { startMidi: 48, octaves: 2 };
   const start = lo < 48 ? 36 : 48;

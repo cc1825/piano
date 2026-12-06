@@ -115,21 +115,37 @@ export function renderExplore(root, ctx) {
     }
     const latest = history[history.length - 1];
     pitchHead.querySelector('b').textContent = fullNoteName(latest, style);
-    const W = 300, H = 92;
+    /* 보이는 영역의 실제 픽셀 폭·높이를 그대로 viewBox로 써서
+       1:1로 그립니다. (예전에는 고정 viewBox를 preserveAspectRatio="none"으로
+       늘려서 점이 납작한 타원이 되고 선 굵기도 늘어났습니다.) */
+    const W = Math.max(180, Math.round(plot.clientWidth || 300));
+    const H = Math.max(56, Math.round(plot.clientHeight || 92));
+    const PAD = 10;
     const lo = 36, hi = 84;
-    const yFor = (m) => H - 10 - ((Math.max(lo, Math.min(hi, m)) - lo) / (hi - lo)) * (H - 24);
+    const yFor = (m) => H - PAD - ((Math.max(lo, Math.min(hi, m)) - lo) / (hi - lo)) * (H - 24);
     const n = history.length;
-    const stepX = n > 1 ? (W - 20) / (n - 1) : 0;
-    const pts = history.map((m, i) => `${(10 + i * stepX).toFixed(1)},${yFor(m).toFixed(1)}`).join(' ');
+    const stepX = n > 1 ? (W - PAD * 2) / (n - 1) : 0;
+    const xFor = (i) => PAD + i * stepX;
+    const pts = history.map((m, i) => `${xFor(i).toFixed(1)},${yFor(m).toFixed(1)}`).join(' ');
     plot.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
         <line class="grid" x1="0" y1="${yFor(72)}" x2="${W}" y2="${yFor(72)}"/>
         <line class="grid" x1="0" y1="${yFor(60)}" x2="${W}" y2="${yFor(60)}"/>
         <line class="grid" x1="0" y1="${yFor(48)}" x2="${W}" y2="${yFor(48)}"/>
         <polyline points="${pts}" fill="none" stroke="#B4855B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
-        ${history.map((m, i) => `<circle cx="${(10 + i * stepX).toFixed(1)}" cy="${yFor(m).toFixed(1)}" r="${i === n - 1 ? 4.6 : 3}" fill="${i === n - 1 ? '#B07C4E' : '#FFFDF8'}" stroke="#B4855B" stroke-width="1.6"/>`).join('')}
+        ${history.map((m, i) => `<circle cx="${xFor(i).toFixed(1)}" cy="${yFor(m).toFixed(1)}" r="${i === n - 1 ? 4.6 : 3}" fill="${i === n - 1 ? '#B07C4E' : '#FFFDF8'}" stroke="#B4855B" stroke-width="1.6"/>`).join('')}
       </svg>`;
   }
+
+  /* 카드 폭이 바뀌면(회전·창 크기) 점 간격을 다시 계산해 그립니다. */
+  let plotW = 0;
+  const plotRO = ('ResizeObserver' in window)
+    ? new ResizeObserver(() => {
+      const w = plot.clientWidth;
+      if (w && Math.abs(w - plotW) > 1) { plotW = w; drawPitch(); }
+    })
+    : null;
+  if (plotRO) plotRO.observe(plot);
 
   /* ---------- 건반 찾기 놀이 ---------- */
   const gameCard = h('div', { class: 'card' });
@@ -262,6 +278,7 @@ export function renderExplore(root, ctx) {
 
   return () => {
     window.removeEventListener('resize', onResize);
+    if (plotRO) plotRO.disconnect();
     if (kb) kb.destroy();
     audio.stopAll();
   };

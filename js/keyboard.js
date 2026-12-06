@@ -1,6 +1,8 @@
 /* ============================================================
    keyboard.js — 재사용 피아노 건반 컴포넌트
-   · 기본 건반은 모든 화면에서 같은 2옥타브 C3~C5(흰 건반 15개)
+   · 넓은 화면(≥640px)·태블릿: 모든 화면에서 같은 2옥타브 C3~C5(흰 건반 15개)
+   · 폰처럼 좁은 화면(<640px): 한 옥타브(흰 건반 8개)만 크게 보여 주고,
+     단계·곡에 필요한 음역이 한 옥타브를 넘을 때만 2옥타브로 돌아갑니다.
    · 멀티터치: 손가락(pointerId)마다 누른 건반을 따로 추적해
      2~5개 이상을 동시에 눌러도 각각 눌림 표시 + 화음 소리가 납니다.
    ============================================================ */
@@ -10,18 +12,69 @@ import { noteLabel, fullNoteName, isBlackKey, octaveOf } from './audio.js';
 const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_AFTER = new Set([0, 2, 5, 7, 9]); // 흰 건반 인덱스(한 옥타브 기준)
 
-/* 표준 건반: 도3(C3)~도5(C5), 흰 건반 15개 — 앱의 모든 화면이 이 범위를 씁니다. */
+/* 표준 건반: 도3(C3)~도5(C5), 흰 건반 15개 — 태블릿·넓은 화면의 기본입니다. */
 export const STANDARD_START = 48;
 export const STANDARD_OCTAVES = 2;
+/* 폰처럼 좁은 화면(640px 미만)은 한 옥타브만 크게 보여 줍니다. */
+export const NARROW_MAX = 639;
+export const ONE_OCT_START = 60; // 도4(C4)~도5(C5)
+
+export function isNarrowScreen() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia(`(max-width: ${NARROW_MAX}px)`).matches;
+}
 
 export function standardRange() {
   return { octaves: STANDARD_OCTAVES, startMidi: STANDARD_START };
 }
 export function preferredOctaves() {
-  return STANDARD_OCTAVES;
+  return isNarrowScreen() ? 1 : STANDARD_OCTAVES;
 }
-export function preferredStart() {
-  return STANDARD_START;
+export function preferredStart(octaves = preferredOctaves()) {
+  return octaves === 1 ? ONE_OCT_START : STANDARD_START;
+}
+
+/**
+ * 어떤 음들이 필요한지(lo~hi) 알 때, 화면 폭에 맞는 건반 범위를 고릅니다.
+ * 좁은 화면에서는 그 음들이 한 옥타브(도~도) 안에 들어오면 1옥타브,
+ * 넘으면 2옥타브(도3~도5)로 보여 줍니다.
+ */
+export function rangeForNotes(lo, hi) {
+  const octaves = preferredOctaves();
+  if (lo == null || hi == null) return { octaves, startMidi: preferredStart(octaves) };
+  if (octaves === 1) {
+    const start = 12 * Math.ceil((hi - 12) / 12); // hi를 담는 도의 위치
+    if (start <= lo) return { octaves: 1, startMidi: start };
+  }
+  return { octaves: STANDARD_OCTAVES, startMidi: STANDARD_START };
+}
+
+/** 단계·곡 데이터에서 필요한 음역(lo·hi)을 재귀적으로 찾아냅니다. */
+export function noteSpanOf(data, depth = 0) {
+  const found = [];
+  const NUM_KEYS = ['midi', 'midis', 'target', 'targets', 'notes', 'sequence', 'answerMidi'];
+  const walk = (o, d) => {
+    if (!o || d > 4) return;
+    if (Array.isArray(o)) { o.forEach((v) => walk(v, d + 1)); return; }
+    if (typeof o !== 'object') return;
+    NUM_KEYS.forEach((k) => {
+      const v = o[k];
+      if (typeof v === 'number') found.push(v);
+      else if (Array.isArray(v)) v.forEach((x) => {
+        if (typeof x === 'number') found.push(x);
+        else if (x && typeof x === 'object') walk(x, d + 1);
+      });
+      else if (v && typeof v === 'object') walk(v, d + 1);
+    });
+    Object.entries(o).forEach(([k, v]) => {
+      if (NUM_KEYS.includes(k) || k === 'guardian') return;
+      if (v && typeof v === 'object') walk(v, d + 1);
+    });
+  };
+  walk(data, depth);
+  const valid = found.filter((n) => Number.isFinite(n) && n >= 24 && n <= 108);
+  if (!valid.length) return null;
+  return { lo: Math.min(...valid), hi: Math.max(...valid) };
 }
 
 /* 건반은 자기 컨테이너 가로폭을 100% 채웁니다(옥타브 수는 요청한 그대로 유지). */
@@ -37,15 +90,18 @@ export function createKeyboard({
   poly = true,
   onPress = null,
   onRelease = null,
+  octaveShift = false,
   ariaLabel = '피아노 건반',
 } = {}) {
   const el = document.createElement('div');
-  el.className = 'keyboard';
-  el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', ariaLabel);
+  el.className = 'kbd-shell';
+  const body = document.createElement('div');
+  body.className = 'keyboard';
+  body.setAttribute('role', 'group');
+  body.setAttribute('aria-label', ariaLabel);
   const inner = document.createElement('div');
   inner.className = 'keyboard-inner';
-  el.appendChild(inner);
+  body.appendChild(inner);
 
   const keyMap = new Map();
   let style = noteStyle;
@@ -57,14 +113,72 @@ export function createKeyboard({
   const pointerEls = new Map(); // pointerId → key element
   let mouseDown = false;
 
+  /* 좁은 화면에서 한 옥타브만 보여 줄 때의 − / + 옥타브 이동 줄 */
+  let octRow = null;
+  let octLabelEl = null;
+  function buildOctRow() {
+    if (!octaveShift) {
+      el.append(body);
+      return;
+    }
+    if (!octRow) {
+      octRow = document.createElement('div');
+      octRow.className = 'kbd-oct';
+      const down = document.createElement('button');
+      down.type = 'button';
+      down.className = 'ko-btn';
+      down.textContent = '−';
+      down.setAttribute('aria-label', '한 옥타브 낮게');
+      down.addEventListener('click', () => shiftRange(-12));
+      const up = document.createElement('button');
+      up.type = 'button';
+      up.className = 'ko-btn';
+      up.textContent = '+';
+      up.setAttribute('aria-label', '한 옥타브 높게');
+      up.addEventListener('click', () => shiftRange(12));
+      octLabelEl = document.createElement('span');
+      octLabelEl.className = 'ko-label';
+      octRow.append(down, octLabelEl, up);
+    }
+    if (octRow.parentElement !== el) {
+      el.append(octRow, body);
+    }
+    if (octLabelEl) octLabelEl.textContent = `C${octaveOf(range.startMidi)}`;
+  }
+
+  function shiftRange(dir) {
+    const next = range.startMidi + dir;
+    const span = range.octaves * 12;
+    if (next < 36 || next + span > 96) return;
+    range = { ...range, startMidi: next };
+    build();
+  }
+
+  /** 범위 밖의 음을 가리키면 그 옥타브로 따라 이동합니다(좁은 화면 1옥타브). */
+  function followTo(midi) {
+    if (!octaveShift || midi == null) return false;
+    const span = range.octaves * 12;
+    if (midi >= range.startMidi && midi <= range.startMidi + span) return false;
+    let start = 12 * Math.floor(midi / 12);
+    start = Math.max(36, Math.min(96 - span, start));
+    if (start === range.startMidi) return false;
+    range = { ...range, startMidi: start };
+    build();
+    return true;
+  }
+
   function build() {
     inner.innerHTML = '';
     keyMap.clear();
     pointers.clear();
     pointerEls.clear();
+    buildOctRow();
     const { octaves: oc, startMidi: s } = range;
     const whiteCount = oc * 7 + 1;
     const blackWidth = (100 / whiteCount) * 0.56;
+    /* 건반 비율(흰건반 세로/가로 ≈ 4.5)을 지키도록 컨테이너 세로를 잡습니다.
+       한 옥타브(8개)를 크게 보여 줄 때 건반이 뚱뚱해지지 않아요. */
+    body.style.aspectRatio = `${whiteCount} / 4.5`;
 
     const makeWhite = (midi, whiteIndex) => {
       const k = document.createElement('button');
@@ -163,6 +277,7 @@ export function createKeyboard({
   }
 
   function light(midi, ms = 220) {
+    followTo(midi);
     const k = keyMap.get(midi);
     if (!k) return;
     k.classList.add('is-active');
@@ -178,12 +293,13 @@ export function createKeyboard({
   }
   function setHints(list) {
     clearHints();
-    (list || []).forEach((m) => {
-      if (m == null) return;
+    const arr = (list || []).filter((m) => m != null);
+    if (arr.length) followTo(arr[arr.length - 1]);
+    arr.forEach((m) => {
       const k = keyMap.get(m);
       if (k) { k.classList.add('is-hint'); hintSet.add(m); }
     });
-    hintMidi = (list && list.length) ? list[list.length - 1] : null;
+    hintMidi = arr.length ? arr[arr.length - 1] : null;
   }
   function setHint(midi) {
     setHints(midi == null ? [] : [midi]);

@@ -4,7 +4,7 @@
    ============================================================ */
 
 import { audio, noteLabel, fullNoteName, isBlackKey, KO_NAMES, EN_NAMES } from './audio.js';
-import { createKeyboard, preferredOctaves, preferredStart } from './keyboard.js';
+import { createKeyboard, preferredOctaves, preferredStart, rangeForNotes, noteSpanOf } from './keyboard.js';
 import { createStaff, stepToMidi, staffPreview } from './staff.js';
 import { h, guardianBlock, ICON, icon, confetti } from './ui.js';
 import { RHYTHM_ACTIVITIES } from './activities-week3.js';
@@ -30,9 +30,21 @@ function progressDots(total, current) {
 }
 
 
-function lessonKb() {
+/* 단계에 필요한 음역을 알면 그 범위에 맞춰 건반을 잡습니다.
+   · 넓은 화면(≥640px): 모든 화면 공통 2옥타브 C3~C5
+   · 폰(<640px): 그 단계 음이 한 옥타브에 들어오면 1옥타브만 크게,
+     두 옥타브에 걸치면 1옥타브 + − / + 옥타브 이동 버튼 */
+function lessonKb(step) {
   const oc = preferredOctaves();
-  return { octaves: oc, startMidi: preferredStart(oc) };
+  const span = step ? noteSpanOf(step) : null;
+  if (!span) return { octaves: oc, startMidi: preferredStart(oc) };
+  if (oc === 1) {
+    const fit = rangeForNotes(span.lo, span.hi);
+    if (fit.octaves === 1) return fit;
+    const start = Math.max(36, Math.min(84, 12 * Math.floor(span.lo / 12)));
+    return { octaves: 1, startMidi: start, octaveShift: true };
+  }
+  return { octaves: 2, startMidi: 48 };
 }
 const pitchClass = (m) => ((m % 12) + 12) % 12;
 
@@ -704,7 +716,7 @@ function findKey(step, ctx) {
   el.append(h('p', { class: 'step-p', text: step.prompt }));
 
   const kb = createKeyboard({
-    ...lessonKb(), noteStyle: noteStyle(ctx),
+    ...lessonKb(step), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
       if (done) return;
       audio.play(midi, { dur: 1.0, vel: 0.85 });
@@ -780,7 +792,7 @@ function findGroup(step, ctx) {
   };
 
   const kb = createKeyboard({
-    ...lessonKb(), noteStyle: noteStyle(ctx), showGroups: true,
+    ...lessonKb(step), noteStyle: noteStyle(ctx), showGroups: true,
     onKey: (midi) => {
       if (done) return;
       audio.play(midi, { dur: 0.9, vel: 0.8 });
@@ -856,7 +868,7 @@ function freePick(step, ctx) {
 
   const slots = h('div', { class: 'pick-slots', style: { display: 'flex', gap: '9px', marginTop: '14px', flexWrap: 'wrap' } });
   const kb = createKeyboard({
-    ...lessonKb(), noteStyle: noteStyle(ctx),
+    ...lessonKb(step), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
       if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 1.0, vel: 0.85 });
@@ -985,7 +997,7 @@ function patternPlay(step, ctx) {
   };
 
   const kb = createKeyboard({
-    ...lessonKb(), noteStyle: noteStyle(ctx), showGroups: true,
+    ...lessonKb(step), noteStyle: noteStyle(ctx), showGroups: true,
     onKey: (midi) => {
       audio.play(midi, { dur: 0.8, vel: 0.8 });
       const g = groupOf(midi);
@@ -1091,7 +1103,7 @@ function guidedMelody(step, ctx) {
   el.append(status);
 
   const kb = createKeyboard({
-    ...lessonKb(), noteStyle: noteStyle(ctx),
+    ...lessonKb(step), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
       if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 0.95, vel: 0.85 });
@@ -1794,7 +1806,7 @@ function melodyMaker(step, ctx) {
   const feedback = h('div', { class: 'feedback-line' });
 
   const kb = createKeyboard({
-    ...lessonKb(), noteStyle: noteStyle(ctx),
+    ...lessonKb(step), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
       if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 1.0, vel: 0.85 });
