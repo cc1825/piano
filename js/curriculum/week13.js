@@ -1,18 +1,18 @@
 /* ============================================================
    curriculum/week13.js — Day 85~91
-   악보를 보고 곡 완성하기
+   악보를 보고 곡 완성하기 · 바흐 미뉴엣 G장조 (도입부)
    ============================================================ */
 
 import { makeWeek } from './builder.js';
 
 const n = (midi, beats = 1) => ({ midi, beats });
-const RH = [64, 64, 67, 64, 64, 67, 64, 67, 72, 71, 69, 69, 67];
-const LH = [48, 48, 48, 53, 55, 48];
+const RH = [62, 67, 69, 71, 72, 71, 69, 67, 62, 67];
+const LH = [55, 50, 55, 55];
 
 export const week13 = makeWeek({
   id: 'w13', number: 13,
   title: '악보를 보고 곡 완성하기',
-  subtitle: '브람스 자장가로 양손 악보를 읽어요',
+  subtitle: '바흐 미뉴엣 G장조로 양손 악보를 읽어요',
   intro: '이미 경험한 음역과 리듬으로 된 짧은 악보를 읽고, 양손의 역할을 나누어 곡을 완성해요. 어려운 마디는 작게 나누어 연습해요.',
   allowSkip: true,
   days: [
@@ -26,12 +26,12 @@ export const week13 = makeWeek({
       bullets: ['악보 모양을 보고 예상하기', '첫 음과 마지막 음 찾기', '반복되는 구간 표시하기'],
       guardian: { intro: '모르는 기호가 있으면 모두 설명하지 말고 이번 곡에 필요한 것만 다룹니다.' },
       listen: {
-        title: '자장가를 먼저 들어요',
+        title: '미뉴엣을 먼저 들어요',
         lead: '곡을 듣기 전에 악보의 첫 음과 마지막 음을 찾아보세요.',
         items: [
-          { label: '첫 부분', desc: '미미솔', tone: 'mid', bpm: 72, notes: [n(64, 1), n(64, 1), n(67, 2)] },
-          { label: '중간 부분', desc: '미솔도시라', tone: 'high', bpm: 72, notes: [n(64, 1), n(67, 1), n(72, 1), n(71, 1), n(69, 1)] },
-          { label: '마지막 부분', desc: '도로 끝나요', tone: 'low', bpm: 72, notes: [n(65, 1), n(64, 1), n(60, 2)] },
+          { label: '첫 부분', desc: '레솔라', tone: 'mid', bpm: 76, notes: [n(62, 1), n(67, 1), n(69, 2)] },
+          { label: '중간 부분', desc: '시도시', tone: 'high', bpm: 76, notes: [n(71, 1), n(72, 1), n(71, 1), n(69, 1)] },
+          { label: '마지막 부분', desc: '솔로 끝나요', tone: 'low', bpm: 76, notes: [n(69, 1), n(67, 1), n(62, 1), n(67, 2)] },
         ],
         guardian: '첫 음과 마지막 음을 악보에서 짚어 보게 해 주세요.',
       },
@@ -48,13 +48,13 @@ export const week13 = makeWeek({
       },
       practice: {
         title: '진짜 피아노에서 첫 음과 마지막 음',
-        task: '진짜 피아노에서 곡의 첫 음과 마지막 음을 찾아 눌러 보세요.',
-        steps: ['첫 음 미를 찾아요.', '마지막 음 도를 찾아요.', '두 음을 번갈아 들어요.'],
+        task: '진짜 피아노에서 곡의 첫 음 레와 마지막 음 솔을 찾아 눌러 보세요.',
+        steps: ['첫 음 레를 찾아요.', '마지막 음 솔을 찾아요.', '두 음을 번갈아 들어요.'],
         guardian: '곡 전체를 연주하지 않아도 됩니다.',
       },
       check: {
         type: 'quiz', title: '악보 관찰 퀴즈',
-        intro: '브람스 자장가 악보를 살펴보고 답해 보세요.',
+        intro: '바흐 미뉴엣 악보를 살펴보고 답해 보세요.',
         questions: [
           { prompt: '위쪽 단(높은음자리표)은 주로 어느 손이 연주하나요?', options: ['오른손', '왼손', '발'], answer: 0, explain: '위 단은 오른손이 연주해요.' },
           { prompt: '아래쪽 단(낮은음자리표)은 주로 어느 손이 연주하나요?', options: ['오른손', '왼손', '양손'], answer: 1, explain: '아래 단은 왼손이 연주해요.' },
@@ -64,8 +64,8 @@ export const week13 = makeWeek({
       },
       creative: {
         type: 'tapAlong', title: '첫 음과 마지막 음',
-        prompt: '곡의 첫 음 미와 마지막 음 도를 차례로 눌러 보세요.',
-        sequence: [{ midi: 64, hand: 'r' }, { midi: 60, hand: 'r' }],
+        prompt: '곡의 첫 음 레와 마지막 음 솔을 차례로 눌러 보세요.',
+        sequence: [{ midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }],
         exact: true,
         guardian: '두 음이 곡의 시작과 끝이라는 점을 알려 주세요.',
       },
@@ -89,9 +89,9 @@ export const week13 = makeWeek({
         title: '오른손 멜로디',
         lead: '음표가 위아래로 어떻게 움직이는지 보며 들어 보세요.',
         items: [
-          { label: '1-2마디', desc: '미미솔', tone: 'mid', bpm: 70, notes: [n(64, 1), n(64, 1), n(67, 2)] },
-          { label: '3-4마디', desc: '미솔도시라', tone: 'high', bpm: 70, notes: [n(64, 1), n(67, 1), n(72, 1), n(71, 1), n(69, 2)] },
-          { label: '5마디', desc: '라솔미', tone: 'low', bpm: 70, notes: [n(69, 1), n(67, 1), n(64, 2)] },
+          { label: '1-2마디', desc: '레솔라', tone: 'mid', bpm: 74, notes: [n(62, 1), n(67, 1), n(69, 1)] },
+          { label: '3-4마디', desc: '시도시', tone: 'high', bpm: 74, notes: [n(71, 1), n(72, 1), n(71, 1)] },
+          { label: '5마디', desc: '라솔레', tone: 'low', bpm: 74, notes: [n(69, 1), n(67, 1), n(62, 1)] },
         ],
         guardian: '악보의 음표와 건반을 하나씩 연결해 주세요.',
       },
@@ -99,7 +99,7 @@ export const week13 = makeWeek({
         title: '음표를 하나씩',
         visual: 'grandStaff',
         paragraphs: [
-          '높은음자리표에서 미는 첫째 줄, 솔은 둘째 줄, 도는 아래 덧줄이에요.',
+          '높은음자리표에서 레는 첫째 줄 아래 칸, 솔은 둘째 줄, 시는 셋째 줄이에요.',
           '음표가 위로 가면 높은 소리, 아래로 가면 낮은 소리예요.',
           '모르는 음이 나오면 그 음만 따로 찾아보세요.',
         ],
@@ -109,26 +109,26 @@ export const week13 = makeWeek({
       practice: {
         title: '진짜 피아노에서 오른손',
         task: '진짜 피아노에서 오른손 멜로디 4마디를 악보를 보며 연주해 보세요.',
-        steps: ['1-2마디 미미솔', '3-4마디 미솔도시라', '천천히 이어요.'],
+        steps: ['1-2마디 레솔라', '3-4마디 시도시', '천천히 이어요.'],
         guardian: '막히면 2음 단위로 나누어 연습하세요.',
       },
       check: {
         type: 'tapAlong', title: '오른손 악보 따라 치기',
         prompt: '높은음자리표의 오른손 멜로디를 보고 따라 연주해 보세요.',
         sequence: RH.map((m) => ({ midi: m, hand: 'r' })),
-        exact: true, labels: true, bpm: 68,
+        exact: true, labels: true, bpm: 70,
         guardian: '음표를 보며 천천히 가게 해 주세요.',
       },
       creative: {
         type: 'tapAlong', title: '오른손 멜로디 바꾸기',
         prompt: '오른손 멜로디의 마지막 두 음을 바꾸어 다른 느낌으로 끝내 보세요.',
-        sequence: [{ midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 64, hand: 'r' }],
+        sequence: [{ midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 71, hand: 'r' }, { midi: 69, hand: 'r' }],
         exact: true,
         guardian: '바뀐 끝맺음의 느낌을 물어보세요.',
       },
       wrap: {
         summary: ['오른손 멜로디를 들었어요', '악보를 보며 4마디를 연주했어요', '마지막 두 음을 바꿔 봤어요'],
-        question: '악보에서 미와 솔은 어디에 있었나요?',
+        question: '악보에서 레와 솔은 어디에 있었나요?',
         next: 'Day 87에서는 왼손 악보를 읽어요.',
         guardian: '읽기 속도는 천천히 올려도 됩니다.',
       },
@@ -146,46 +146,46 @@ export const week13 = makeWeek({
         title: '왼손 반주',
         lead: '낮은음자리표의 음을 하나씩 들어 보세요.',
         items: [
-          { label: '낮은 도', desc: 'C3', tone: 'low', bpm: 70, notes: [n(48, 2)] },
-          { label: '파, 솔', desc: 'F3-G3', tone: 'mid', bpm: 70, notes: [n(53, 1), n(55, 1)] },
-          { label: '도로 돌아오기', desc: 'C3', tone: 'low', bpm: 70, notes: [n(48, 2)] },
+          { label: '낮은 솔', desc: 'G3', tone: 'low', bpm: 74, notes: [n(55, 2)] },
+          { label: '낮은 레', desc: 'D3', tone: 'mid', bpm: 74, notes: [n(50, 2)] },
+          { label: '솔로 돌아오기', desc: 'G3', tone: 'low', bpm: 74, notes: [n(55, 2)] },
         ],
-        guardian: '낮은음자리표의 두 번째 칸이 C3라는 점을 다시 짚어 주세요.',
+        guardian: '낮은음자리표 넷째 칸이 G3라는 점을 짚어 주세요.',
       },
       concept: {
         title: '왼손은 아래 단에서',
         visual: 'bassC3',
         paragraphs: [
-          '낮은음자리표에서 C3는 아래에서 두 번째 칸, F3는 넷째 줄, G3는 넷째 칸이에요.',
+          '낮은음자리표에서 G3는 넷째 칸, D3는 셋째 줄, G2는 첫째 줄이에요.',
           '왼손은 주로 이 낮은 음들로 마디의 바탕을 만들어요.',
           '한두 음만으로도 충분한 반주가 돼요.',
         ],
-        points: ['C3 = 둘째 칸', 'F3 = 넷째 줄', 'G3 = 넷째 칸'],
+        points: ['G3 = 넷째 칸', 'D3 = 셋째 줄', '낮은 음 하나로도 반주'],
         guardian: '악보 위치와 건반을 함께 짚어 주세요.',
       },
       practice: {
         title: '진짜 피아노에서 왼손',
-        task: '진짜 피아노에서 낮은음자리표의 C3, F3, G3를 찾아 연주해 보세요.',
-        steps: ['C3', 'F3', 'G3', 'C3로 돌아오기'],
+        task: '진짜 피아노에서 낮은음자리표의 G3와 D3를 찾아 연주해 보세요.',
+        steps: ['G3', 'D3', 'G3로 돌아오기'],
         guardian: '옥타브를 정확히 확인해 주세요.',
       },
       check: {
         type: 'tapAlong', title: '왼손 악보 따라 치기',
         prompt: '낮은음자리표의 왼손 음을 보고 따라 연주해 보세요.',
         sequence: LH.map((m) => ({ midi: m, hand: 'l' })),
-        clef: 'bass', exact: true, labels: true, bpm: 66,
-        guardian: 'C4를 누르면 옥타브를 다시 확인하게 해 주세요.',
+        clef: 'bass', exact: true, labels: true, bpm: 68,
+        guardian: 'G4를 누르면 옥타브를 다시 확인하게 해 주세요.',
       },
       creative: {
         type: 'tapAlong', title: '왼손 리듬 바꾸기',
         prompt: '같은 왼손 음을 길게, 짧게 바꾸어 리듬을 만들어 보세요.',
-        sequence: [{ midi: 48, hand: 'l', beats: 2 }, { midi: 48, hand: 'l' }, { midi: 48, hand: 'l' }, { midi: 53, hand: 'l', beats: 2 }],
+        sequence: [{ midi: 55, hand: 'l', beats: 2 }, { midi: 55, hand: 'l' }, { midi: 50, hand: 'l', beats: 2 }],
         exact: true,
         guardian: '음은 그대로이고 리듬만 달라진다는 점을 알려 주세요.',
       },
       wrap: {
         summary: ['왼손 반주를 들었어요', '낮은음자리표의 음을 찾아 연주했어요', '왼손 리듬을 바꿔 봤어요'],
-        question: 'C3는 낮은음자리표 어디에 있었나요?',
+        question: 'G3는 낮은음자리표 어디에 있었나요?',
         next: 'Day 88에서는 양손 파트를 나누어요.',
         guardian: '왼손은 한두 음만으로도 충분합니다.',
       },
@@ -203,9 +203,9 @@ export const week13 = makeWeek({
         title: '따로, 그리고 함께',
         lead: '오른손과 왼손을 따로 들은 뒤 함께 들어 보세요.',
         items: [
-          { label: '오른손', desc: '멜로디', tone: 'high', bpm: 68, notes: RH.slice(0, 6).map((m) => n(m, 1)) },
-          { label: '왼손', desc: '근음', tone: 'low', bpm: 68, notes: LH.slice(0, 3).map((m) => n(m, 2)) },
-          { label: '함께', desc: '양손', tone: 'mid', bpm: 68, notes: [{ midis: [48, 64], beats: 1 }, { midis: [48, 64], beats: 1 }, { midis: [48, 67], beats: 2 }] },
+          { label: '오른손', desc: '멜로디', tone: 'high', bpm: 72, notes: RH.slice(0, 6).map((m) => n(m, 1)) },
+          { label: '왼손', desc: '근음', tone: 'low', bpm: 72, notes: [n(55, 2), n(50, 2)] },
+          { label: '함께', desc: '양손', tone: 'mid', bpm: 72, notes: [{ midis: [55, 62], beats: 1 }, { midis: [55, 67], beats: 1 }, { midis: [55, 69], beats: 1 }] },
         ],
         guardian: '두 파트가 각각 어느 단에 있는지 가리키게 해 주세요.',
       },
@@ -229,14 +229,14 @@ export const week13 = makeWeek({
       check: {
         type: 'tapAlong', title: '양손 파트',
         prompt: '오른손 멜로디와 왼손 근음을 번갈아 따라 연주해 보세요.',
-        sequence: [{ midi: 64, hand: 'r' }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 48, hand: 'l', beats: 2 }],
-        exact: true, labels: true, bpm: 66,
+        sequence: [{ midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 55, hand: 'l', beats: 2 }],
+        exact: true, labels: true, bpm: 70,
         guardian: '두 파트가 다른 단에 있다는 점을 짚어 주세요.',
       },
       creative: {
         type: 'tapAlong', title: '한 손 리듬 바꾸기',
         prompt: '오른손은 그대로 두고 왼손 리듬만 바꾸어 연주해 보세요.',
-        sequence: [{ midi: 48, hand: 'l' }, { midi: 48, hand: 'l' }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }],
+        sequence: [{ midi: 55, hand: 'l' }, { midi: 55, hand: 'l' }, { midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }],
         exact: true,
         guardian: '한 손만 바뀌어도 느낌이 달라진다는 점을 알려 주세요.',
       },
@@ -260,9 +260,9 @@ export const week13 = makeWeek({
         title: '어려운 마디',
         lead: '어느 마디가 가장 어렵게 들리나요?',
         items: [
-          { label: '1마디', desc: '미미솔', tone: 'mid', bpm: 64, notes: [n(64, 1), n(64, 1), n(67, 2)] },
-          { label: '3마디', desc: '미솔도시라', tone: 'high', bpm: 64, notes: [n(64, 1), n(67, 1), n(72, 1), n(71, 1), n(69, 1)] },
-          { label: '5마디', desc: '라솔미', tone: 'low', bpm: 64, notes: [n(69, 1), n(67, 1), n(64, 2)] },
+          { label: '1마디', desc: '레솔라', tone: 'mid', bpm: 68, notes: [n(62, 1), n(67, 1), n(69, 1)] },
+          { label: '3마디', desc: '시도시', tone: 'high', bpm: 68, notes: [n(71, 1), n(72, 1), n(71, 1)] },
+          { label: '5마디', desc: '라솔레', tone: 'low', bpm: 68, notes: [n(69, 1), n(67, 1), n(62, 1)] },
         ],
         guardian: '어려운 마디를 스스로 고르게 해 주세요.',
       },
@@ -287,17 +287,17 @@ export const week13 = makeWeek({
         type: 'practicePlan', title: '연습 순서 정하기',
         prompt: '곡의 구간을 살펴보고 연습할 순서를 정해 보세요. 어려운 곳을 먼저 골라도 좋아요.',
         sections: [
-          { id: 'a', label: '1-2마디', desc: '미미솔', notes: [64, 64, 67] },
-          { id: 'b', label: '3-4마디', desc: '미솔도시라', notes: [64, 67, 72] },
-          { id: 'c', label: '5-6마디', desc: '라솔미', notes: [69, 67, 64] },
-          { id: 'd', label: '7-8마디', desc: '끝맺음', notes: [65, 64, 60] },
+          { id: 'a', label: '1-2마디', desc: '레솔라', notes: [62, 67, 69] },
+          { id: 'b', label: '3-4마디', desc: '시도시', notes: [71, 72, 71] },
+          { id: 'c', label: '5-6마디', desc: '라솔레', notes: [69, 67, 62] },
+          { id: 'd', label: '7-8마디', desc: '솔로 끝맺음', notes: [67, 67, 55] },
         ],
         guardian: '아이가 정한 순서를 그대로 따라가 주세요.',
       },
       creative: {
         type: 'tapAlong', title: '어려운 마디 단순하게',
         prompt: '어려운 마디의 리듬을 단순하게 바꾸어 연주해 보세요.',
-        sequence: [{ midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 72, hand: 'r' }, { midi: 72, hand: 'r' }],
+        sequence: [{ midi: 71, hand: 'r' }, { midi: 72, hand: 'r' }, { midi: 71, hand: 'r' }, { midi: 71, hand: 'r' }],
         exact: true,
         guardian: '단순하게 바꾼 뒤 원래 리듬으로 돌아가 보세요.',
       },
@@ -321,8 +321,8 @@ export const week13 = makeWeek({
         title: '양손으로 완성된 소리',
         lead: '오른손 멜로디와 왼손 근음이 함께 들리는지 확인해 보세요.',
         items: [
-          { label: '1-2마디', desc: '함께', tone: 'mid', bpm: 64, notes: [{ midis: [48, 64], beats: 1 }, { midis: [48, 64], beats: 1 }, { midis: [48, 67], beats: 2 }] },
-          { label: '3-4마디', desc: '함께', tone: 'high', bpm: 64, notes: [{ midis: [53, 64], beats: 1 }, { midis: [53, 67], beats: 1 }, { midis: [53, 72], beats: 1 }, { midis: [53, 71], beats: 1 }] },
+          { label: '1-2마디', desc: '함께', tone: 'mid', bpm: 68, notes: [{ midis: [55, 62], beats: 1 }, { midis: [55, 67], beats: 1 }, { midis: [55, 69], beats: 1 }] },
+          { label: '3-4마디', desc: '함께', tone: 'high', bpm: 68, notes: [{ midis: [50, 71], beats: 1 }, { midis: [50, 72], beats: 1 }, { midis: [50, 71], beats: 1 }] },
         ],
         guardian: '두 손이 함께 시작하는지 들어 보게 해 주세요.',
       },
@@ -346,14 +346,14 @@ export const week13 = makeWeek({
       check: {
         type: 'tapAlong', title: '양손 4마디',
         prompt: '오른손 멜로디와 왼손 근음을 함께 따라 연주해 보세요.',
-        sequence: [{ midi: 48, hand: 'l', beats: 2 }, { midi: 64, hand: 'r' }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 53, hand: 'l', beats: 2 }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }],
-        exact: true, labels: true, bpm: 62,
+        sequence: [{ midi: 55, hand: 'l', beats: 2 }, { midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 50, hand: 'l', beats: 2 }, { midi: 71, hand: 'r' }, { midi: 72, hand: 'r' }],
+        exact: true, labels: true, bpm: 66,
         guardian: '한 마디씩 끊어서 해도 됩니다.',
       },
       creative: {
         type: 'composeStudio', title: '마지막 마디 표현 바꾸기',
         prompt: '곡의 마지막 마디를 다른 음으로 바꾸어 나만의 끝맺음을 만들어 보세요.',
-        palette: [60, 62, 64, 65, 67], defaultTitle: '자장가의 끝',
+        palette: [62, 64, 65, 67, 69], defaultTitle: '미뉴엣의 끝',
         guardian: '바뀐 끝맺음의 느낌을 물어보세요.',
       },
       wrap: {
@@ -376,9 +376,9 @@ export const week13 = makeWeek({
         title: 'A와 B',
         lead: '반복되는 부분과 달라지는 부분을 찾아보세요.',
         items: [
-          { label: 'A 구간', desc: '미미솔', tone: 'mid', bpm: 68, notes: [n(64, 1), n(64, 1), n(67, 2)] },
-          { label: 'B 구간', desc: '미솔도시라', tone: 'high', bpm: 68, notes: [n(64, 1), n(67, 1), n(72, 1), n(71, 1), n(69, 2)] },
-          { label: 'A로 돌아옴', desc: '다시 미미솔', tone: 'low', bpm: 68, notes: [n(64, 1), n(64, 1), n(67, 2)] },
+          { label: 'A 구간', desc: '레솔라 시도시', tone: 'mid', bpm: 72, notes: [n(62, 1), n(67, 1), n(69, 1), n(71, 1), n(72, 1), n(71, 1)] },
+          { label: 'B 구간', desc: '라솔레', tone: 'high', bpm: 72, notes: [n(69, 1), n(67, 1), n(62, 1), n(67, 1)] },
+          { label: 'A로 돌아옴', desc: '다시 레솔라', tone: 'low', bpm: 72, notes: [n(62, 1), n(67, 1), n(69, 1)] },
         ],
         guardian: 'A-B-A 구조를 손으로 표시하게 해 주세요.',
       },
@@ -402,14 +402,14 @@ export const week13 = makeWeek({
       check: {
         type: 'tapAlong', title: '곡의 구조 따라가기',
         prompt: 'A-B-A 구조를 따라 곡을 연주해 보세요.',
-        sequence: [{ midi: 64, hand: 'r' }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 72, hand: 'r' }, { midi: 71, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 64, hand: 'r' }, { midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }],
-        exact: true, labels: true, bpm: 66,
+        sequence: [{ midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 71, hand: 'r' }, { midi: 72, hand: 'r' }, { midi: 71, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }],
+        exact: true, labels: true, bpm: 70,
         guardian: 'A로 돌아오는 지점을 표시하게 해 주세요.',
       },
       creative: {
         type: 'tapAlong', title: 'B 구간 바꾸기',
         prompt: 'B 구간의 한 부분을 바꾸어 다른 버전을 만들어 보세요.',
-        sequence: [{ midi: 64, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 69, hand: 'r' }, { midi: 72, hand: 'r' }, { midi: 69, hand: 'r' }],
+        sequence: [{ midi: 69, hand: 'r' }, { midi: 67, hand: 'r' }, { midi: 65, hand: 'r' }, { midi: 62, hand: 'r' }, { midi: 67, hand: 'r' }],
         exact: true,
         guardian: '바뀐 B 구간이 A와 어떻게 다른지 물어보세요.',
       },
