@@ -1,5 +1,8 @@
 /* ============================================================
    keyboard.js — 재사용 피아노 건반 컴포넌트
+   · 기본 건반은 모든 화면에서 같은 2옥타브 C3~C5(흰 건반 15개)
+   · 멀티터치: 손가락(pointerId)마다 누른 건반을 따로 추적해
+     2~5개 이상을 동시에 눌러도 각각 눌림 표시 + 화음 소리가 납니다.
    ============================================================ */
 
 import { noteLabel, fullNoteName, isBlackKey, octaveOf } from './audio.js';
@@ -7,27 +10,31 @@ import { noteLabel, fullNoteName, isBlackKey, octaveOf } from './audio.js';
 const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_AFTER = new Set([0, 2, 5, 7, 9]); // 흰 건반 인덱스(한 옥타브 기준)
 
-/* 화면 폭에 맞는 옥타브 수 — 태블릿·데스크톱은 2옥타브(흰 건반 15개)로 크게 */
-export function preferredOctaves() {
-  const w = window.innerWidth;
-  if (w >= 640) return 2;
-  return 1;
+/* 표준 건반: 도3(C3)~도5(C5), 흰 건반 15개 — 앱의 모든 화면이 이 범위를 씁니다. */
+export const STANDARD_START = 48;
+export const STANDARD_OCTAVES = 2;
+
+export function standardRange() {
+  return { octaves: STANDARD_OCTAVES, startMidi: STANDARD_START };
 }
-export function preferredStart(octaves) {
-  return octaves > 1 ? 48 : 60;
+export function preferredOctaves() {
+  return STANDARD_OCTAVES;
+}
+export function preferredStart() {
+  return STANDARD_START;
 }
 
 /* 건반은 자기 컨테이너 가로폭을 100% 채웁니다(옥타브 수는 요청한 그대로 유지). */
 
 export function createKeyboard({
-  octaves = 1,
-  startMidi = 60,
+  octaves = STANDARD_OCTAVES,
+  startMidi = STANDARD_START,
   noteStyle = 'ko',
   showGroups = false,
   labels = true,
   blackLabels = false,
   onKey = null,
-  poly = false,
+  poly = true,
   onPress = null,
   onRelease = null,
   ariaLabel = '피아노 건반',
@@ -45,52 +52,40 @@ export function createKeyboard({
   let groups = showGroups;
   let range = { octaves, startMidi };
   let hintMidi = null;
-  let pressed = false;
   let keyWidth = 40;
-  const pointers = new Map(); // pointerId → midi (여러 손가락 동시에)
+  const pointers = new Map(); // pointerId → midi
+  const pointerEls = new Map(); // pointerId → key element
+  let mouseDown = false;
 
   function build() {
     inner.innerHTML = '';
     keyMap.clear();
     pointers.clear();
+    pointerEls.clear();
     const { octaves: oc, startMidi: s } = range;
     const whiteCount = oc * 7 + 1;
     const blackWidth = (100 / whiteCount) * 0.56;
 
-    // 흰 건반
-    for (let o = 0; o < oc; o++) {
-      for (let j = 0; j < 7; j++) {
-        const midi = s + o * 12 + WHITE_STEPS[j];
-        const k = document.createElement('button');
-        k.type = 'button';
-        k.className = 'wkey';
-        k.dataset.midi = String(midi);
-        k.dataset.whiteIndex = String(o * 7 + j);
-        k.setAttribute('aria-label', fullNoteName(midi, style));
-        const lab = document.createElement('span');
-        lab.className = 'klabel';
-        k.appendChild(lab);
-        inner.appendChild(k);
-        keyMap.set(midi, k);
-      }
-    }
-    // 마지막 도
-    {
-      const midi = s + oc * 12;
+    const makeWhite = (midi, whiteIndex) => {
       const k = document.createElement('button');
       k.type = 'button';
       k.className = 'wkey';
       k.dataset.midi = String(midi);
-      k.dataset.whiteIndex = String(oc * 7);
+      k.dataset.whiteIndex = String(whiteIndex);
       k.setAttribute('aria-label', fullNoteName(midi, style));
       const lab = document.createElement('span');
       lab.className = 'klabel';
       k.appendChild(lab);
       inner.appendChild(k);
       keyMap.set(midi, k);
-    }
+      return k;
+    };
 
-    // 검은 건반
+    for (let o = 0; o < oc; o++) {
+      for (let j = 0; j < 7; j++) makeWhite(s + o * 12 + WHITE_STEPS[j], o * 7 + j);
+    }
+    makeWhite(s + oc * 12, oc * 7);
+
     for (let o = 0; o < oc; o++) {
       for (let j = 0; j < 7; j++) {
         if (!BLACK_AFTER.has(WHITE_STEPS[j])) continue;
@@ -116,7 +111,7 @@ export function createKeyboard({
     layoutKeys();
   }
 
-  /** 건반이 컨테이너 가로폭을 꽉 채우도록(100%) 폭을 잡아요. 옥타브 수는 요청한 그대로 둡니다. */
+  /** 건반이 컨테이너 가로폭을 꽉 채우도록(100%) 폭을 잡아요. */
   function layoutKeys() {
     const whiteCount = range.octaves * 7 + 1;
     const host = el.parentElement;
@@ -130,10 +125,6 @@ export function createKeyboard({
     if (usable <= 0) return;
     keyWidth = usable / whiteCount;
     inner.style.width = '100%';
-    el.style.width = '100%';
-    el.style.maxWidth = '100%';
-    el.style.marginLeft = '';
-    el.style.marginRight = '';
   }
 
   function paintLabels() {
@@ -198,50 +189,81 @@ export function createKeyboard({
     setHints(midi == null ? [] : [midi]);
   }
 
-  function hit(e) {
-    const target = e.target.closest('button.wkey, button.bkey');
-    if (!target || !inner.contains(target)) return;
-    const midi = Number(target.dataset.midi);
-    if (!Number.isFinite(midi)) return;
-    light(midi, 240);
-    if (onKey) onKey(midi, target);
+  function keyFromEvent(e) {
+    const node = e.target && e.target.closest ? e.target.closest('button.wkey, button.bkey') : null;
+    if (!node || !inner.contains(node)) return null;
+    const midi = Number(node.dataset.midi);
+    if (!Number.isFinite(midi)) return null;
+    return { node, midi };
   }
 
-  inner.addEventListener('pointerdown', (e) => {
-    if (poly) {
-      const target = e.target.closest('button.wkey, button.bkey');
-      if (!target || !inner.contains(target)) return;
-      const midi = Number(target.dataset.midi);
-      if (!Number.isFinite(midi) || pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, midi);
-      target.classList.add('is-down');
-      if (onPress) onPress(midi, target, e.pointerId);
-      return;
+  function press(midi, node, pointerId) {
+    if (pointerId != null) {
+      // 같은 손가락이 다른 건반으로 미끄러지면 이전 건반을 떼요.
+      const prev = pointers.get(pointerId);
+      if (prev != null && prev !== midi) releasePointer(pointerId, true);
+      if (pointers.has(pointerId)) return;
+      pointers.set(pointerId, midi);
+      pointerEls.set(pointerId, node);
     }
-    pressed = true;
-    hit(e);
-  });
-  inner.addEventListener('pointerover', (e) => {
-    if (poly || !pressed) return;
-    const target = e.target.closest('button.wkey, button.bkey');
-    if (target) hit(e);
-  });
-  const up = () => { pressed = false; };
+    node.classList.add('is-down', 'is-active');
+    if (onKey) onKey(midi, node, pointerId);
+    if (onPress) onPress(midi, node, pointerId);
+  }
 
-  const releasePointer = (e) => {
-    if (!poly) return;
-    const midi = pointers.get(e.pointerId);
+  function releasePointer(pointerId, silent = false) {
+    const midi = pointers.get(pointerId);
     if (midi == null) return;
-    pointers.delete(e.pointerId);
-    const k = keyMap.get(midi);
-    if (k) k.classList.remove('is-down');
-    if (onRelease) onRelease(midi, e.pointerId);
-  };
+    pointers.delete(pointerId);
+    const node = pointerEls.get(pointerId) || keyMap.get(midi);
+    pointerEls.delete(pointerId);
+    if (node) node.classList.remove('is-down', 'is-active');
+    if (!silent && onRelease) onRelease(midi, pointerId);
+  }
 
-  window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', up);
-  window.addEventListener('pointerup', releasePointer);
-  window.addEventListener('pointercancel', releasePointer);
+  /* 모든 건반이 멀티터치를 지원합니다 (pointerId 별 독립 추적) */
+  inner.addEventListener('pointerdown', (e) => {
+    const hit = keyFromEvent(e);
+    if (!hit) return;
+    e.preventDefault();
+    if (!poly && pointers.size > 0) return; // 단음 모드일 때만 첫 손가락만
+    if (pointers.has(e.pointerId)) return;
+    press(hit.midi, hit.node, e.pointerId);
+  });
+
+  /* 마우스로 누른 채 옆 건반으로 미끄러질 때(글로산도)도 소리가 이어져요. */
+  inner.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && mouseDown) {
+      const hit = keyFromEvent(e);
+      if (hit) press(hit.midi, hit.node, e.pointerId);
+    }
+  });
+
+  inner.addEventListener('pointerout', (e) => {
+    // 손가락이 건반 밖으로 나가면 그 건반만 뗍니다 (다른 손가락은 그대로)
+    if (pointers.get(e.pointerId) == null) return;
+    const to = e.relatedTarget;
+    if (to && inner.contains(to)) return;
+    releasePointer(e.pointerId);
+  });
+
+  const onDown = (e) => { if (e.pointerType === 'mouse') mouseDown = true; };
+  const onUp = (e) => {
+    if (e.pointerType === 'mouse') mouseDown = false;
+    releasePointer(e.pointerId);
+  };
+  const onCancel = (e) => releasePointer(e.pointerId);
+  el.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
+  window.addEventListener('blur', () => { pointers.forEach((_, id) => releasePointer(id)); mouseDown = false; });
+
+  /* 모바일 스크롤·확대 간섭 차단 */
+  const blockTouch = (e) => { if (e.cancelable) e.preventDefault(); };
+  el.addEventListener('touchstart', blockTouch, { passive: false });
+  el.addEventListener('touchmove', blockTouch, { passive: false });
+  el.addEventListener('gesturestart', blockTouch, { passive: false });
+
   const onResize = () => layoutKeys();
   window.addEventListener('resize', onResize);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -290,12 +312,11 @@ export function createKeyboard({
       return Number(t.dataset.midi);
     },
     destroy() {
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      window.removeEventListener('pointerup', releasePointer);
-      window.removeEventListener('pointercancel', releasePointer);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('resize', onResize);
       pointers.clear();
+      pointerEls.clear();
       inner.innerHTML = '';
       keyMap.clear();
     },

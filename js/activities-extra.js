@@ -53,9 +53,9 @@ function octaveLab(step, ctx) {
     el.append(row);
 
     const kb = createKeyboard({
-      octaves: 2, startMidi: 48, noteStyle: noteStyle(ctx), labels: true,
+      noteStyle: noteStyle(ctx), labels: true,
       onKey: (m) => {
-        audio.stopAll();
+        if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
         audio.play(m, { dur: 1.0, vel: 0.85 });
         if (pc(m) === 0) {
           found.add(m);
@@ -213,7 +213,7 @@ function clefLab(step, ctx) {
   });
   el.append(playBtn);
 
-  const kb = createKeyboard({ octaves: 1, startMidi: 60, noteStyle: noteStyle(ctx), onKey: (m) => audio.play(m, { dur: 0.9 }), ariaLabel: '도레미 건반' });
+  const kb = createKeyboard({ noteStyle: noteStyle(ctx), onKey: (m) => audio.play(m, { dur: 0.9 }), ariaLabel: '도레미 건반' });
   el.append(h('div', { class: 'keyboard-wrap', style: { marginTop: '10px' } }, kb.el));
 
   el.append(h('p', { class: 'tiny muted', style: { marginTop: '8px' }, text: '다음 시간부터 이 기호가 있는 오선에서 가운데 도를 찾아요.' }));
@@ -400,7 +400,7 @@ function staffPerformance(step, ctx) {
   const hint = h('div', { class: 'feedback-line' });
   el.append(hint);
 
-  kb = createKeyboard({ octaves: 1, startMidi: 60, noteStyle: noteStyle(ctx), onKey: (m) => audio.play(m, { dur: 0.9 }), ariaLabel: '연주곡 건반' });
+  kb = createKeyboard({ noteStyle: noteStyle(ctx), onKey: (m) => audio.play(m, { dur: 0.9 }), ariaLabel: '연주곡 건반' });
   el.append(h('div', { class: 'keyboard-wrap' }, kb.el));
 
   const g = guardianBlock(step.guardian);

@@ -13,6 +13,7 @@ import { extraConceptVisual } from './concept-extra.js';
 import { allDays } from './curriculum/index.js';
 import { createRhythmLine } from './rhythm.js';
 import { repertoireForWeek } from './repertoire.js';
+import { LATE_ACTIVITIES } from './activities-late.js';
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 
@@ -101,7 +102,10 @@ function routineBlock(step, ctx) {
     ), playBtn);
     if (weekNo >= 3) {
       const midis = recall.notes.filter((x) => x.midi != null).map((x) => x.midi);
-      if (midis.length) row.append(h('div', { class: 'routine-staff' }, staffPreview(midis.slice(0, 6))));
+      if (midis.length) {
+        const clef = midis.every((m) => m < 60) ? 'bass' : 'treble';
+        row.append(h('div', { class: 'routine-staff' }, staffPreview(midis.slice(0, 6), { clef })));
+      }
     }
     if (weekNo >= 4) {
       const evs = Array.from({ length: Math.min(4, recall.notes.length) }, (_, i) => ({ at: i, beats: 1, valueId: 'quarter', midi: 60 }));
@@ -455,7 +459,7 @@ function conceptVisual(kind) {
     const pair = h('div', { class: 'sk-pair' });
     const staff = createStaff({ notes: [64], labels: true, interactive: false, compact: true, maxNotes: 4, ariaLabel: '미 음표 하나가 그려진 오선' });
     const kbdBox = h('div', { class: 'sk-kbd' });
-    const kbd = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '가운데 도부터 한 옥타브 건반' });
+    const kbd = createKeyboard({ labels: true, ariaLabel: '가운데 도부터 한 옥타브 건반' });
     kbdBox.append(kbd.el, h('div', { class: 'tiny muted center', text: '미 건반이 빛나요' }));
     requestAnimationFrame(() => kbd.setHint(64));
     pair.append(h('div', { class: 'sk-col' }, h('div', { class: 'sk-cap', text: '악보' }), staff.el),
@@ -854,7 +858,7 @@ function freePick(step, ctx) {
   const kb = createKeyboard({
     ...lessonKb(), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
-      audio.stopAll();
+      if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 1.0, vel: 0.85 });
       if (picked.length < count) {
         picked.push(midi);
@@ -1089,7 +1093,7 @@ function guidedMelody(step, ctx) {
   const kb = createKeyboard({
     ...lessonKb(), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
-      audio.stopAll();
+      if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 0.95, vel: 0.85 });
       if (doneTempos.size >= tempos.length) return;
       if (pitchClass(midi) === pitchClass(seq[pos])) {
@@ -1792,7 +1796,7 @@ function melodyMaker(step, ctx) {
   const kb = createKeyboard({
     ...lessonKb(), noteStyle: noteStyle(ctx),
     onKey: (midi) => {
-      audio.stopAll();
+      if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 1.0, vel: 0.85 });
       if (allowedPc && !allowedPc.has(((midi % 12) + 12) % 12)) {
         feedback.textContent = `이번엔 ${allowedNames}만 써 볼까요?`;
@@ -1929,7 +1933,7 @@ function staffListen(step, ctx) {
 
   let kb = null;
   if (step.showKeyboard) {
-    kb = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '오선과 연결된 건반' });
+    kb = createKeyboard({ labels: true, ariaLabel: '오선과 연결된 건반' });
     main.append(h('div', { class: 'w2-linkkbd' }, kb.el));
   }
 
@@ -1998,7 +2002,7 @@ function staffExplore(step, ctx) {
   const countLine = h('div', { class: 'tiny muted', text: `0 / ${minTaps}번 눌렀어요` });
   side.append(feedback, countLine);
 
-  const kb = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '오선과 연결된 건반' });
+  const kb = createKeyboard({ labels: true, ariaLabel: '오선과 연결된 건반' });
 
   const staff = createStaff({
     notes: [], interactive: true, compact: true, lo, hi, maxNotes: 1,
@@ -2060,10 +2064,10 @@ function staffKeyMatch(step, ctx) {
   const staffBox = h('div', { class: 'w2-mission-staff' }, staff.el);
 
   const kb = createKeyboard({
-    octaves: 1, startMidi: 60, noteStyle: noteStyle(ctx),
+    noteStyle: noteStyle(ctx),
     onKey: (midi) => {
       if (done) return;
-      audio.stopAll();
+      if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
       audio.play(midi, { dur: 1.0, vel: 0.85 });
       const target = stepToMidi(missions[idx]);
       if (pitchClass(midi) === pitchClass(target)) {
@@ -2144,7 +2148,7 @@ function staffComposer(step, ctx) {
   grid.append(side, main);
   el.append(grid);
 
-  const kb = createKeyboard({ octaves: 1, startMidi: 60, labels: true, ariaLabel: '오선과 연결된 건반' });
+  const kb = createKeyboard({ labels: true, ariaLabel: '오선과 연결된 건반' });
 
   const staff = createStaff({
     notes: step.initial || [], interactive: true, compact: true, lo, hi, maxNotes,
@@ -2306,6 +2310,7 @@ const MAP = {
   staffKeyMatch, staffComposer,
   ...RHYTHM_ACTIVITIES,
   ...EXTRA_ACTIVITIES,
+  ...LATE_ACTIVITIES,
 };
 
 export function mountStep(step, ctx) {

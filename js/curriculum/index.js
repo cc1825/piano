@@ -2,11 +2,21 @@ import { week1 } from './week1.js';
 import { week2 } from './week2.js';
 import { week3 } from './week3.js';
 import { week4 } from './week4.js';
+import { week5 } from './week5.js';
+import { week6 } from './week6.js';
+import { week7 } from './week7.js';
+import { week8 } from './week8.js';
+import { week9 } from './week9.js';
+import { week10 } from './week10.js';
+import { week11 } from './week11.js';
+import { week12 } from './week12.js';
+import { week13 } from './week13.js';
+import { week14 } from './week14.js';
 
 export const COURSE = {
   id: 'piano-first-steps',
   title: '피아노 첫걸음',
-  weeks: [week1, week2, week3, week4],
+  weeks: [week1, week2, week3, week4, week5, week6, week7, week8, week9, week10, week11, week12, week13, week14],
 };
 
 /** 주차와 상관없이 모든 날을 순서대로 */

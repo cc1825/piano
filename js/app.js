@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { store } from './store.js';
-import { audio } from './audio.js';
+import { audio, TIMBRES } from './audio.js';
 import { COURSE, findDay } from './curriculum/index.js';
 import { renderHome } from './screens/home.js';
 import { renderLesson } from './screens/lesson.js';
@@ -16,6 +16,31 @@ const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
 const weekBadge = document.getElementById('weekBadge');
 const brandBtn = document.getElementById('brandBtn');
+const timbreSelect = document.getElementById('timbreSelect');
+
+/* ---------- 음색 선택 (기본: 실제 그랜드 피아노) ---------- */
+function initTimbre() {
+  if (!timbreSelect) return;
+  const saved = store.settings.timbre || 'grand';
+  const current = TIMBRES.some((t) => t.id === saved) ? saved : 'grand';
+  timbreSelect.innerHTML = '';
+  TIMBRES.forEach((t) => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = t.label;
+    o.title = t.desc;
+    timbreSelect.append(o);
+  });
+  timbreSelect.value = current;
+  audio.setTimbre(current);
+  timbreSelect.addEventListener('change', () => {
+    const id = timbreSelect.value;
+    audio.setTimbre(id);
+    store.setSetting('timbre', id);
+    audio.ensureSamples();
+  });
+}
+initTimbre();
 
 let cleanup = null;
 const state = {

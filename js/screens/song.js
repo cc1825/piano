@@ -1,6 +1,7 @@
 /* ============================================================
    screens/song.js — 이번 주 연습곡 (여러 날에 걸쳐 반복)
    Public Domain 곡을 듣고, 악보/건반을 보며 따라 연주해요.
+   큰보표 곡은 오른손·왼손 두 단으로 보여 줍니다.
    ============================================================ */
 
 import { h, ICON, icon } from '../ui.js';
@@ -12,12 +13,12 @@ import { repertoireForWeek, songEvents, songMeasures, songTotalBeats } from '../
 
 export function renderSong(root, ctx, weekNumber) {
   const song = repertoireForWeek(weekNumber);
+  const meter = song.meter || 4;
   const events = songEvents(song);
   const measures = songMeasures(song);
   let bpm = song.tempo || 80;
   let playing = false;
   let current = null;
-  let cleanupFns = [];
 
   root.innerHTML = '';
 
@@ -47,7 +48,7 @@ export function renderSong(root, ctx, weekNumber) {
   const controls = h('div', { class: 'card song-controls' });
   const playBtn = h('button', { class: 'btn primary', type: 'button' }, icon('play'), '처음부터 듣기');
   const tempoSeg = h('div', { class: 'seg' });
-  [{ v: Math.max(52, (song.tempo || 80) - 20), label: '아주 느리게' }, { v: song.tempo || 80, label: '보통' }].forEach((o) => {
+  [{ v: Math.max(48, (song.tempo || 80) - 20), label: '아주 느리게' }, { v: song.tempo || 80, label: '보통' }].forEach((o) => {
     const b = h('button', { type: 'button', class: o.v === bpm ? 'on' : '', text: o.label });
     b.addEventListener('click', () => {
       bpm = o.v;
@@ -72,57 +73,69 @@ export function renderSong(root, ctx, weekNumber) {
   let line = null;
   let beatNumEl = null;
   let dotsEl = null;
+  const isRhythm = song.kind === 'rhythm';
   const staffOffsets = [];
   let offset = 0;
 
-  if (song.kind === 'rhythm') {
-    display.append(h('div', { class: 'tiny', style: { fontWeight: '800', color: 'var(--ink-soft)' }, text: song.solfege }));
+  display.append(h('div', { class: 'song-solfege', text: song.solfege }));
+  const phraseRow = h('div', { class: 'song-phrases' });
+  measures.forEach((m, i) => {
+    const b = h('button', { class: 'song-phrase', type: 'button' },
+      h('span', { class: 'sp-num', text: `${i + 1}마디` }),
+      h('span', { class: 'sp-notes', text: m.map((x) => noteLabel(x.midi || (x.midis || [])[0])).join(' ') })
+    );
+    b.addEventListener('click', () => playRange(i));
+    phraseRow.append(b);
+  });
+  display.append(phraseRow);
+
+  if (isRhythm) {
     line = createRhythmLine({
-      events, measures: measures.length, beatsPerMeasure: 4,
+      events, measures: measures.length, beatsPerMeasure: meter,
       labels: true, showBeats: true, showMeter: '4/4',
     });
     display.append(h('div', { class: 'song-rhythm' }, line.el));
     const beatPanel = h('div', { class: 'rf-panel' });
     beatNumEl = h('div', { class: 'beat-number idle', text: '1' });
     dotsEl = h('div', { class: 'beat-dots' });
-    for (let i = 0; i < 4; i++) dotsEl.append(h('i'));
+    for (let i = 0; i < meter; i++) dotsEl.append(h('i'));
     beatPanel.append(beatNumEl, dotsEl);
     display.append(beatPanel);
+  } else if (song.kind === 'grand') {
+    /* 큰보표 곡은 한 개의 이어진 악보로 보여 줍니다. */
+    const staff = createStaff({
+      notes: song.notes.map((x) => ({ midi: x.midi, midis: x.midis, hand: x.hand, at: x.at || 0, beats: x.beats })),
+      grand: true, labels: false, interactive: false, compact: false,
+      timed: true, beatsPerMeasure: meter,
+      maxNotes: Math.max(4, song.notes.length), ariaLabel: '큰보표 곡 악보',
+    });
+    staff.el.classList.add('song-grand-score');
+    display.append(h('div', { class: 'song-grand-wrap' }, staff.el));
+    measures.forEach(() => staffs.push(staff));
   } else {
-    display.append(h('div', { class: 'song-solfege', text: song.solfege }));
-    const phraseRow = h('div', { class: 'song-phrases' });
-    measures.forEach((m, i) => {
-      const b = h('button', { class: 'song-phrase', type: 'button' },
-        h('span', { class: 'sp-num', text: `${i + 1}마디` }),
-        h('span', { class: 'sp-notes', text: m.map((x) => noteLabel(x.midi)).join(' ') })
-      );
-      b.addEventListener('click', () => playRange(i));
-      phraseRow.append(b);
-    });
-    display.append(phraseRow);
-
-    if (song.kind === 'staff') {
-      const staffGrid = h('div', { class: 'song-staff-grid' });
-      measures.forEach((m, mi) => {
-        const staff = createStaff({
-          notes: m.map((x) => x.midi), labels: true, interactive: false, compact: true,
-          maxNotes: m.length, ariaLabel: `${mi + 1}마디 오선 악보`,
-        });
-        staffs.push(staff);
-        staffOffsets.push(offset);
-        offset += m.length;
-        staffGrid.append(h('div', { class: 'song-staff-cell' }, staff.el));
+    const staffGrid = h('div', { class: 'song-staff-grid' });
+    measures.forEach((m, mi) => {
+      const staff = createStaff({
+        notes: m.map((x) => ({ midi: x.midi, midis: x.midis, hand: x.hand, at: (x.at || 0) - mi * meter, beats: x.beats })),
+        clef: song.clef || 'treble',
+        labels: true, interactive: false, compact: true,
+        timed: true, beatsPerMeasure: meter,
+        maxNotes: Math.max(3, m.length), ariaLabel: `${mi + 1}마디 오선 악보`,
       });
-      display.append(staffGrid);
-    }
-
-    kb = createKeyboard({
-      octaves: 1, startMidi: 60, labels: true, ariaLabel: '연습곡 건반',
-      onKey: (m) => audio.play(m, { dur: 1.0, vel: 0.85 }),
+      staffs.push(staff);
+      staffOffsets.push(offset);
+      offset += m.length;
+      staffGrid.append(h('div', { class: 'song-staff-cell' }, staff.el));
     });
-    display.append(h('div', { class: 'song-kbd' }, kb.el));
-    kb.setHints(Array.from(new Set(song.notes.map((x) => x.midi))));
+    display.append(staffGrid);
   }
+
+  kb = createKeyboard({
+    labels: true, ariaLabel: '연습곡 건반',
+    onKey: (m) => audio.play(m, { dur: 1.0, vel: 0.85 }),
+  });
+  display.append(h('div', { class: 'song-kbd' }, kb.el));
+  kb.setHints(Array.from(new Set((measures[0] || []).flatMap((x) => (x.midis || [x.midi])))));
 
   /* ---------- 재생 ---------- */
   function stop() {
@@ -131,9 +144,9 @@ export function renderSong(root, ctx, weekNumber) {
     playBtn.innerHTML = '';
     playBtn.append(h('span', { html: ICON.play }), h('span', { text: '처음부터 듣기' }));
     beatLine.textContent = '준비';
-    if (line) line.clearOn();
     if (staffs.length) staffs.forEach((s) => s.render());
-    if (song.kind === 'rhythm' && beatNumEl) {
+    if (line) line.clearOn();
+    if (isRhythm && beatNumEl) {
       beatNumEl.classList.add('idle');
       beatNumEl.textContent = '1';
       Array.from(dotsEl.children).forEach((d) => d.classList.remove('on'));
@@ -146,48 +159,44 @@ export function renderSong(root, ctx, weekNumber) {
     playing = true;
     playBtn.innerHTML = '';
     playBtn.append(h('span', { html: ICON.stop }), h('span', { text: '멈춤' }));
+    const total = Math.ceil(songTotalBeats(song) / meter);
     current = audio.playRhythm({
-      events, measures: measures.length, beatsPerMeasure: 4, bpm,
-      countIn: 4, subdivision: song.kind === 'rhythm' ? 2 : 1,
-      onBeat: (b, inM, strong) => {
-        if (b < 0) { beatLine.textContent = '하나 둘 셋 넷'; return; }
-        beatLine.textContent = `${Math.floor(b / 4) + 1}마디 ${inM + 1}박`;
-        if (song.kind === 'rhythm' && beatNumEl) {
+      events, measures: total, beatsPerMeasure: meter, bpm,
+      countIn: meter, subdivision: isRhythm ? 2 : 1,
+      onBeat: (b) => {
+        if (b < 0) { beatLine.textContent = meter === 3 ? '하나 둘 셋' : '하나 둘 셋 넷'; return; }
+        beatLine.textContent = `${Math.floor(b / meter) + 1}마디 ${b % meter + 1}박`;
+        if (isRhythm && beatNumEl) {
           beatNumEl.classList.remove('idle');
-          beatNumEl.textContent = String(inM + 1);
-          Array.from(dotsEl.children).forEach((d, i) => d.classList.toggle('on', i === inM));
-          if (strong) { beatNumEl.style.transform = 'scale(1.12)'; setTimeout(() => { beatNumEl.style.transform = ''; }, 120); }
+          beatNumEl.textContent = String(b % meter + 1);
+          Array.from(dotsEl.children).forEach((d, i) => d.classList.toggle('on', i === b % meter));
         }
       },
-      onEvent: (ev, i) => {
-        if (kb) kb.light(ev.midi, 320);
-        if (line) line.setOn(i);
-        if (staffs.length) {
-          const mi = ev.measure;
-          const st = staffs[mi];
-          if (st) st.flash(i - staffOffsets[mi], 320);
-        }
+      onEvent: (ev) => {
+        (ev.midis || [ev.midi]).forEach((m) => { if (kb) kb.light(m, 340); });
+        if (line) line.setOn(events.indexOf(ev));
+        const mi = Math.floor(ev.at / meter);
+        if (staffs[mi]) staffs[mi].flashMidi(ev.midi || (ev.midis || [])[0], 360);
       },
       onEnd: () => stop(),
     });
   }
 
   function playRange(mi) {
-    const start = mi * 4;
-    const evs = events.filter((e) => e.at >= start && e.at < start + 4)
+    const start = mi * meter;
+    const evs = events.filter((e) => e.at >= start && e.at < start + meter)
       .map((e) => ({ ...e, at: e.at - start }));
     audio.stopAll();
     playing = true;
     playBtn.innerHTML = '';
     playBtn.append(h('span', { html: ICON.stop }), h('span', { text: '멈춤' }));
     audio.playRhythm({
-      events: evs, measures: 1, beatsPerMeasure: 4, bpm,
-      countIn: 4, subdivision: song.kind === 'rhythm' ? 2 : 1,
-      onBeat: (b, inM) => { beatLine.textContent = b < 0 ? '하나 둘 셋 넷' : `${mi + 1}마디 ${inM + 1}박`; },
-      onEvent: (ev, i) => {
-        if (kb) kb.light(ev.midi, 320);
-        if (line) line.setOn(events.findIndex((x) => x.at === ev.at + start));
-        if (staffs[mi]) staffs[mi].flash(i, 320);
+      events: evs, measures: 1, beatsPerMeasure: meter, bpm,
+      countIn: meter,
+      onBeat: (b, inM) => { beatLine.textContent = b < 0 ? '하나 둘 셋' : `${mi + 1}마디 ${inM + 1}박`; },
+      onEvent: (ev) => {
+        (ev.midis || [ev.midi]).forEach((m) => { if (kb) kb.light(m, 340); });
+        if (staffs[mi]) staffs[mi].flashMidi(ev.midi || (ev.midis || [])[0], 360);
       },
       onEnd: () => stop(),
     });
@@ -198,6 +207,5 @@ export function renderSong(root, ctx, weekNumber) {
   return () => {
     stop();
     if (kb) kb.destroy();
-    cleanupFns.forEach((fn) => { try { fn(); } catch (e) {} });
   };
 }

@@ -1,0 +1,29 @@
+피아노 첫걸음 — 소리·기호 출처와 라이선스
+==========================================
+
+1) 그랜드 피아노 샘플 (audio/*.mp3)
+   - 원음: Salamander Grand Piano, 연주·녹음 Alexander Holm
+   - 라이선스: Creative Commons Attribution 3.0 (CC BY 3.0)
+     https://creativecommons.org/licenses/by/3.0/
+   - 원본 배포: https://archive.org/details/SalamanderGrandPianoV3
+   - mp3 변환본: Tone.js 오디오 배포본(https://tonejs.github.io/audio/salamander/)
+   - 사용: C3, D#3, F#3, A3, C4, D#4, F#4, A4, C5, D#5, F#5 (3반음 간격)
+     사이의 반음은 재생 속도(playbackRate) 보간으로 재생합니다.
+
+2) 낮은음자리표(F clef) 글리프
+   - Wikimedia Commons, "Clef Bass (F).svg"
+   - 저작자: pd4u
+   - 라이선스: CC0 1.0 (퍼블릭 도메인 헌정)
+     https://commons.wikimedia.org/wiki/File:Clef_Bass_(F).svg
+
+3) 높은음자리표(G clef) 글리프
+   - SMuFL 표준 외곽선(Bravura 음악 글꼴 계열) 경로
+   - Bravura: SIL Open Font License 1.1
+     https://www.smufl.org/
+
+4) 연습곡
+   - 비행기, 나비야(독일 민요), 작은 별(프랑스 민요), 메리에게는 어린 양이,
+     런던 브리지, 징글벨, 클레멘타인 계열 동요 — 전통/퍼블릭 도메인
+   - 어메이징 그레이스(1779), 환희의 송가(베토벤, 1824),
+     브람스 자장가(1868), 바흐 미뉴엣 G장조(18세기) — 퍼블릭 도메인
+   - 모든 곡은 앱을 위해 짧게 편곡한 단선율/양손 버전입니다.

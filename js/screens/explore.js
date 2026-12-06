@@ -171,7 +171,7 @@ export function renderExplore(root, ctx) {
       labels: showLabels,
       showGroups: groups,
       onKey: (midi) => {
-        audio.stopAll();
+        if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
         audio.play(midi, { dur: 1.1, vel: 0.85 });
         history.push(midi);
         if (history.length > 18) history.shift();

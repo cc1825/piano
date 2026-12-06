@@ -45,6 +45,66 @@ const COPY = {
     doneSub: 'Day 22부터 Day 28까지 모두 마쳤어요. 만든 리듬곡은 학습 기록에서 다시 들을 수 있어요.',
     sub: '박·음표 길이·쉼표·마디를 익히고, 나만의 4마디 리듬곡을 완성해요. 하루 15~20분이면 충분해요.',
   },
+  5: {
+    titleDone: '5주차도 다 채웠어요.<br><em>왼손의 도</em>를 다시 찾아봐요.',
+    title: '왼손으로<br><em>낮은 소리</em>를 만나요.',
+    doneSub: 'Day 29부터 Day 35까지 모두 마쳤어요. 낮은음자리표와 C3가 학습 기록에 남아 있어요.',
+    sub: '왼손의 자리, C3, 낮은음자리표, C3–D3, 양손 음역 비교. 하루 15~20분이면 충분해요.',
+  },
+  6: {
+    titleDone: '6주차도 다 채웠어요.<br><em>두 손</em>이 함께 노래해요.',
+    title: '두 손이 함께<br><em>음악을 만들어요</em>.',
+    doneSub: 'Day 36부터 Day 42까지 모두 마쳤어요. 양손 미니곡은 학습 기록에서 다시 들을 수 있어요.',
+    sub: '번갈아 연주, 함께 누르기, 유지음, 같은 박, 멜로디와 바탕. 하루 15~20분이면 충분해요.',
+  },
+  7: {
+    titleDone: '7주차도 다 채웠어요.<br><em>다섯 음</em>으로 노래해요.',
+    title: '손가락으로<br><em>다섯 음</em>을 이어요.',
+    doneSub: 'Day 43부터 Day 49까지 모두 마쳤어요. 만든 5음 멜로디는 학습 기록에 있어요.',
+    sub: '손가락 번호와 운지, 5음 패턴, 손 위치 이동, 순차·도약·반복. 하루 15~20분이면 충분해요.',
+  },
+  8: {
+    titleDone: '8주차도 다 채웠어요.<br><em>검은 건반</em>도 내 친구예요.',
+    title: '검은 건반으로<br><em>반음과 온음</em>을 찾아요.',
+    doneSub: 'Day 50부터 Day 56까지 모두 마쳤어요. 검은 건반 곡은 학습 기록에서 다시 들을 수 있어요.',
+    sub: '검은 건반 그룹, 반음·온음, 샵과 플랫, 검은 건반 창작. 하루 15~20분이면 충분해요.',
+  },
+  9: {
+    titleDone: '9주차도 다 채웠어요.<br><em>음계</em>를 따라 노래해요.',
+    title: '도레미파솔라시도<br><em>음계</em>를 걸어요.',
+    doneSub: 'Day 57부터 Day 63까지 모두 마쳤어요. 음계로 만든 멜로디가 학습 기록에 있어요.',
+    sub: '5음 패턴과 7음 음계, C장조 음계, 반음 위치, 엄지 이동. 하루 15~20분이면 충분해요.',
+  },
+  10: {
+    titleDone: '10주차도 다 채웠어요.<br><em>화음</em>이 울려요.',
+    title: '여러 음이 함께<br><em>화음</em>을 만들어요.',
+    doneSub: 'Day 64부터 Day 70까지 모두 마쳤어요. 화음이 있는 곡은 학습 기록에서 다시 들을 수 있어요.',
+    sub: '단음과 화음, 도·미·솔, 화음의 울림, 분산화음, 끝맺음. 하루 15~20분이면 충분해요.',
+  },
+  11: {
+    titleDone: '11주차도 다 채웠어요.<br><em>왼손 반주</em>가 들려요.',
+    title: '왼손이<br><em>멜로디를 받쳐요</em>.',
+    doneSub: 'Day 71부터 Day 77까지 모두 마쳤어요. 반주가 있는 곡은 학습 기록에서 다시 들을 수 있어요.',
+    sub: '근음 반주, C·F·G 화음, 화음 변화, 반주 패턴, 두 손의 역할. 하루 15~20분이면 충분해요.',
+  },
+  12: {
+    titleDone: '12주차도 다 채웠어요.<br><em>내 표현</em>으로 연주해요.',
+    title: '강약과 빠르기로<br><em>표현</em>해요.',
+    doneSub: 'Day 78부터 Day 84까지 모두 마쳤어요. 표현이 있는 곡은 학습 기록에 있어요.',
+    sub: '강약, 빠르기, 레가토·스타카토, 프레이즈, 표현의 조합. 하루 15~20분이면 충분해요.',
+  },
+  13: {
+    titleDone: '13주차도 다 채웠어요.<br><em>한 곡</em>을 완성했어요.',
+    title: '악보를 보고<br><em>한 곡</em>을 완성해요.',
+    doneSub: 'Day 85부터 Day 91까지 모두 마쳤어요. 완성한 곡은 학습 기록에서 다시 들을 수 있어요.',
+    sub: '악보 관찰, 오른손·왼손 읽기, 양손 파트, 부분 연습, 곡의 구조. 하루 15~20분이면 충분해요.',
+  },
+  14: {
+    titleDone: '14주 과정을 모두 마쳤어요.<br><em>나의 첫 연주회</em>예요.',
+    title: '나만의 음악을 만들고<br><em>들려줘요</em>.',
+    doneSub: 'Day 92부터 Day 98까지 모두 마쳤어요. 만든 곡과 연주 기록이 학습 기록에 남아 있어요.',
+    sub: '창작 재료, 멜로디·리듬·반주, 수정, 연습 계획, 연주와 기록. 하루 15~20분이면 충분해요.',
+  },
 };
 
 export function renderHome(root, ctx) {
@@ -94,6 +154,13 @@ export function renderHome(root, ctx) {
     h('span', { class: 'pill gold', text: name ? `${name}의 피아노` : '피아노 첫걸음' })
   ));
 
+  requestAnimationFrame(() => {
+    const on = sw.querySelector('.ws-btn.on');
+    if (on) {
+      const target = on.offsetLeft - (sw.clientWidth - on.offsetWidth) / 2;
+      sw.scrollTo({ left: Math.max(0, target), behavior: 'auto' });
+    }
+  });
   hero.append(h('h1', { class: 'hero-title', html: allDone ? copy.titleDone : copy.title }));
   hero.append(h('p', { class: 'hero-sub', text: allDone
     ? copy.doneSub
@@ -106,28 +173,12 @@ export function renderHome(root, ctx) {
   ));
   prog.append(h('div', { class: 'progress-line' },
     h('div', { class: 'progress-fill', style: { width: totalPct + '%' } })));
-
-  const weekRows = h('div', { class: 'week-prog' });
-  course.weeks.forEach((w, i) => {
-    const d = store.completedCount(w);
-    const t = w.days.length;
-    const p = Math.round((d / t) * 100);
-    const row = h('button', {
-      type: 'button',
-      class: 'wp-row' + (i === wi ? ' on' : '') + (d === t ? ' done' : ''),
-    },
-      h('span', { class: 'wp-name', text: `${w.number}주차` }),
-      h('span', { class: 'wp-bar' }, h('i', { style: { width: p + '%' } })),
-      h('span', { class: 'wp-count', text: `${d}/${t}` })
-    );
-    row.addEventListener('click', () => {
-      if (i === wi) return;
-      ctx.setWeek(i);
-      renderHome(root, ctx);
-    });
-    weekRows.append(row);
-  });
-  prog.append(weekRows);
+  prog.append(h('div', { class: 'hprog-head week-head' },
+    h('span', { text: `${week.number}주차 진행` }),
+    h('b', { text: `${done} / ${total}일 · ${pct}%` })
+  ));
+  prog.append(h('div', { class: 'progress-line week-line' },
+    h('div', { class: 'progress-fill', style: { width: pct + '%' } })));
   hero.append(prog);
   hero.append(h('div', { class: 'hero-art', html: heroArtSvg }));
   root.append(hero);

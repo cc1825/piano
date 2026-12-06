@@ -1,6 +1,10 @@
 /* ============================================================
-   audio.js — Web Audio 피아노 합성 엔진
-   외부 음원 없이 배음 + ADSR + 해머 노이즈로 따뜻한 피아노 소리
+   audio.js — 피아노 소리 엔진
+   · 기본: 실제 어쿠스틱 그랜드 피아노 녹음 샘플(audio/*.mp3, 3반음 간격)
+     — 사이 반음은 playbackRate 보간, 릴리스 엔벨로프 + 짧은 리버브
+   · 음색 선택: 그랜드 피아노(샘플) / 따뜻한 업라이트(합성) / 부드러운 일렉트릭(FM)
+   · 샘플을 아직 못 읽었거나 실패하면 합성음으로 자연스럽게 대체합니다.
+   샘플 출처: Salamander Grand Piano (Alexander Holm, CC BY 3.0) — audio/LICENSES.txt
    ============================================================ */
 
 const A4 = 440;
@@ -31,6 +35,27 @@ export function fullNoteName(midi, style = 'ko') {
   return noteLabel(midi, style) + octaveOf(midi);
 }
 
+/* 샘플 목록 — C3부터 F#5까지 3반음 간격(11개) */
+export const PIANO_SAMPLES = [
+  { midi: 48, file: 'C3.mp3' },
+  { midi: 51, file: 'Ds3.mp3' },
+  { midi: 54, file: 'Fs3.mp3' },
+  { midi: 57, file: 'A3.mp3' },
+  { midi: 60, file: 'C4.mp3' },
+  { midi: 63, file: 'Ds4.mp3' },
+  { midi: 66, file: 'Fs4.mp3' },
+  { midi: 69, file: 'A4.mp3' },
+  { midi: 72, file: 'C5.mp3' },
+  { midi: 75, file: 'Ds5.mp3' },
+  { midi: 78, file: 'Fs5.mp3' },
+];
+
+export const TIMBRES = [
+  { id: 'grand', label: '그랜드 피아노', short: '그랜드', desc: '실제 콘서트 그랜드 피아노 녹음' },
+  { id: 'upright', label: '따뜻한 업라이트', short: '업라이트', desc: '조금 더 둥글고 따뜻한 소리' },
+  { id: 'electric', label: '부드러운 일렉트릭', short: '일렉트릭', desc: '맑고 부드러운 전자 피아노' },
+];
+
 function makeNoiseBuffer(ctx, seconds = 1) {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -39,7 +64,7 @@ function makeNoiseBuffer(ctx, seconds = 1) {
   return buf;
 }
 
-function makeReverbIR(ctx, seconds = 2.1, decay = 3.0) {
+function makeReverbIR(ctx, seconds = 1.9, decay = 3.4) {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
@@ -64,6 +89,12 @@ export class AudioEngine {
     this.intervals = new Set();
     this._seq = 0;
     this.unlocked = false;
+    this.timbre = 'grand';
+    this.samples = [];          // [{ midi, buffer }]
+    this.samplesLoading = false;
+    this.samplesLoaded = false;
+    this.samplesError = null;
+    this._samplePromise = null;
   }
 
   get running() {
@@ -78,15 +109,14 @@ export class AudioEngine {
     this.ctx = ctx;
 
     const master = ctx.createGain();
-    master.gain.value = 0.95;
+    master.gain.value = 0.92;
 
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 22;
+    comp.threshold.value = -17;
+    comp.knee.value = 24;
     comp.ratio.value = 3;
     comp.attack.value = 0.004;
-    comp.release.value = 0.25;
-
+    comp.release.value = 0.28;
     master.connect(comp);
     comp.connect(ctx.destination);
 
@@ -97,7 +127,7 @@ export class AudioEngine {
     const conv = ctx.createConvolver();
     conv.buffer = makeReverbIR(ctx);
     const wet = ctx.createGain();
-    wet.gain.value = 0.17;
+    wet.gain.value = 0.15;
     dry.connect(conv);
     conv.connect(wet);
     wet.connect(master);
@@ -106,6 +136,75 @@ export class AudioEngine {
     this.dry = dry;
     this.wet = wet;
     this.noiseBuf = makeNoiseBuffer(ctx);
+
+    this._loadSamples();
+  }
+
+  /* ---------- 실제 그랜드 피아노 샘플 ---------- */
+  _loadSamples() {
+    if (this._samplePromise) return this._samplePromise;
+    if (!this.ctx) return Promise.resolve([]); // unlock 전에는 아직 디코딩할 수 없어요
+    this.samplesLoading = true;
+    const base = new URL('audio/', document.baseURI).href;
+    const jobs = PIANO_SAMPLES.map(async (s) => {
+      const res = await fetch(base + s.file, { cache: 'force-cache' });
+      if (!res.ok) throw new Error(`sample ${s.file}: HTTP ${res.status}`);
+      const bin = await res.arrayBuffer();
+      const buf = await new Promise((resolve, reject) => {
+        // Safari는 callback 형태만 지원하는 경우가 있어 둘 다 처리
+        const p = this.ctx.decodeAudioData(bin, resolve, reject);
+        if (p && typeof p.then === 'function') p.then(resolve, reject);
+      });
+      return { midi: s.midi, buffer: buf };
+    });
+    this._samplePromise = Promise.all(jobs).then((list) => {
+      this.samples = list.sort((a, b) => a.midi - b.midi);
+      this.samplesLoaded = true;
+      this.samplesLoading = false;
+      return this.samples;
+    }).catch((err) => {
+      this.samplesError = String(err && err.message ? err.message : err);
+      this.samplesLoading = false;
+      this._samplePromise = null; // 다음 기회에 다시 시도
+      return [];
+    });
+    return this._samplePromise;
+  }
+
+  async ensureSamples() {
+    this.build();
+    if (!this.ctx) return [];
+    await this.unlock();
+    return this._samplePromise || this._loadSamples();
+  }
+
+  setTimbre(id) {
+    if (!TIMBRES.some((t) => t.id === id)) return;
+    this.timbre = id;
+    this.stopAll();
+    if (id === 'grand' && this.ctx) this._loadSamples();
+  }
+
+  sampleStatus() {
+    return {
+      loaded: this.samplesLoaded,
+      count: this.samples.length,
+      total: PIANO_SAMPLES.length,
+      loading: this.samplesLoading,
+      error: this.samplesError,
+      timbre: this.timbre,
+    };
+  }
+
+  nearestSample(midi) {
+    if (!this.samples.length) return null;
+    let best = this.samples[0];
+    let dist = Infinity;
+    this.samples.forEach((s) => {
+      const d = Math.abs(s.midi - midi);
+      if (d < dist) { dist = d; best = s; }
+    });
+    return best;
   }
 
   async unlock() {
@@ -136,9 +235,8 @@ export class AudioEngine {
   }
 
   /**
-   * 건반을 누르고 있는 동안 소리 유지 (Day 15)
-   * 해머가 현을 때린 뒤 소리는 자연스럽게 줄어들고, 누르고 있는 동안 댐퍼가 닿지 않아
-   * 이어집니다. 떼면(release) 댐퍼가 내려앉으며 짧게 사라져요.
+   * 건반을 누르고 있는 동안 소리 유지
+   * 실제 피아노처럼 어택 뒤 자연스럽게 줄어들고, 떼면 댐퍼가 닿아 짧게 사라집니다.
    */
   hold(midi, { vel = 0.82, release = 0.22 } = {}) {
     if (!this.ctx) return { release() {} };
@@ -161,88 +259,184 @@ export class AudioEngine {
     (midis || []).forEach((m) => this.play(m, opts));
   }
 
+  _track(voice, endAt, extraMs = 300) {
+    this.voices.add(voice);
+    const cleanup = () => {
+      this.voices.delete(voice);
+      try { voice.out.disconnect(); } catch (e) {}
+    };
+    this._later(cleanup, Math.max(0, (endAt - this.ctx.currentTime) * 1000) + extraMs);
+    return voice;
+  }
+
   _voice(midi, when, dur, vel, opts = {}) {
+    const synth = this.timbre === 'upright' ? 'upright' : this.timbre === 'electric' ? 'electric' : 'grand';
+    if (synth === 'grand') {
+      const sample = this.nearestSample(midi);
+      if (sample) return this._sampleVoice(midi, sample, when, dur, vel, opts);
+      return this._synthVoice('upright', midi, when, dur, vel, opts, 0.86);
+    }
+    return this._synthVoice(synth, midi, when, dur, vel, opts);
+  }
+
+  /** 실제 그랜드 피아노 샘플 재생 (playbackRate 보간) */
+  _sampleVoice(midi, sample, when, dur, vel, opts = {}) {
+    const ctx = this.ctx;
+    const held = !!opts.hold;
+    const releaseSec = Math.max(0.06, opts.release ?? 0.22);
+    const rate = midiToFreq(midi) / midiToFreq(sample.midi);
+    const bufDur = sample.buffer.duration / rate;
+    const out = ctx.createGain();
+    const peak = 0.52 * Math.pow(vel, 1.35);
+    out.gain.setValueAtTime(0.0001, when);
+    out.gain.linearRampToValueAtTime(peak, when + 0.006);
+    // 자연스러운 감쇠: 처음 1.1초에 조금 줄고, 이후 천천히
+    out.gain.setTargetAtTime(peak * 0.66, when + 0.02, 0.32);
+    out.gain.setTargetAtTime(peak * 0.34, when + 1.1, 1.6);
+
+    const body = ctx.createBiquadFilter();
+    body.type = 'lowpass';
+    body.frequency.value = Math.min(13000, 4800 + midiToFreq(midi) * 6);
+    body.Q.value = 0.35;
+    const air = ctx.createBiquadFilter();
+    air.type = 'highpass';
+    air.frequency.value = 32;
+
+    out.connect(body);
+    body.connect(air);
+    air.connect(this.dry);
+    air.connect(this.wet);
+
+    const src = ctx.createBufferSource();
+    src.buffer = sample.buffer;
+    src.playbackRate.value = rate;
+    src.connect(out);
+    const endAt = when + dur;
+    src.start(when, 0, Math.min(sample.buffer.duration, held ? 8 : Math.max(dur, 0.1) + 1.4));
+    const stopAt = held ? when + Math.min(9, bufDur) : Math.min(when + dur + 0.8, when + bufDur);
+    try { src.stop(stopAt); } catch (e) {}
+
+    const voice = { kind: 'sample', src, out, stopAt, released: false };
+    this._track(voice, stopAt, 420);
+
+    if (!held) return voice;
+    voice.release = (rel = releaseSec) => {
+      if (voice.released) return;
+      voice.released = true;
+      const now = ctx.currentTime;
+      const sec = Math.max(0.05, rel);
+      try {
+        out.gain.cancelScheduledValues(now);
+        out.gain.setTargetAtTime(0.0001, now, sec / 3.2);
+      } catch (e) {}
+      try { src.stop(now + sec + 0.06); } catch (e) {}
+      this._later(() => {
+        if (this.voices.has(voice)) {
+          this.voices.delete(voice);
+          try { out.disconnect(); } catch (e) {}
+        }
+      }, (sec + 0.3) * 1000);
+    };
+    return voice;
+  }
+
+  /** 합성 피아노 (업라이트·일렉트릭) — 그랜드 샘플을 못 읽을 때의 대체음도 여기 */
+  _synthVoice(kind, midi, when, dur, vel, opts = {}, gainScale = 1) {
     const ctx = this.ctx;
     const f = midiToFreq(midi);
     const held = !!opts.hold;
     const releaseSec = Math.max(0.06, opts.release ?? 0.22);
+    const electric = kind === 'electric';
 
     const out = ctx.createGain();
     out.gain.value = 1;
     const filt = ctx.createBiquadFilter();
     filt.type = 'lowpass';
-    filt.Q.value = 0.5;
-    filt.frequency.setValueAtTime(Math.min(11000, 2600 + f * 7), when);
-    filt.frequency.exponentialRampToValueAtTime(Math.max(700, Math.min(4200, f * 6)), when + 0.55);
+    filt.Q.value = electric ? 0.2 : 0.55;
+    filt.frequency.setValueAtTime(electric ? 4200 : Math.min(9000, 2200 + f * 6), when);
+    filt.frequency.exponentialRampToValueAtTime(electric ? 2600 : Math.max(700, Math.min(3600, f * 5)), when + 0.6);
     filt.connect(out);
     out.connect(this.dry);
     out.connect(this.wet);
 
-    // 배음 구성 (1배음 기본, 위로 갈수록 약하고 빨리 사라짐)
-    const amps = [1, 0.46, 0.27, 0.16, 0.10, 0.06, 0.035];
-    const decayScale = [1, 0.86, 0.72, 0.6, 0.5, 0.42, 0.35];
-    const total = held ? 12 : Math.min(3.4, Math.max(0.28, dur * 1.05));
+    const total = held ? 12 : Math.min(3.2, Math.max(0.3, dur * 1.05));
     const oscs = [];
     const gains = [];
-    const basePeak = 0.125 * vel;
+    const basePeak = (electric ? 0.115 : 0.12) * vel * gainScale;
 
-    for (let i = 0; i < amps.length; i++) {
-      const partial = i + 1;
-      const hf = f * partial;
-      if (hf > 15000) break;
+    if (electric) {
+      // 2-operator FM: 맑고 부드러운 전자 피아노
+      const carrier = ctx.createOscillator();
+      carrier.type = 'sine';
+      carrier.frequency.value = f;
+      const mod = ctx.createOscillator();
+      mod.type = 'sine';
+      mod.frequency.value = f * 2.002;
+      const modGain = ctx.createGain();
+      modGain.gain.setValueAtTime(f * 1.15, when);
+      modGain.gain.exponentialRampToValueAtTime(f * 0.12, when + 0.5);
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
       const g = ctx.createGain();
-      g.connect(filt);
-      gains.push(g);
-      const peak = basePeak * amps[i] * (partial === 1 ? 1 : 0.95);
       g.gain.setValueAtTime(0.0001, when);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), when + 0.006);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.30), when + Math.min(0.30, total * 0.35));
-      const end = held
-        ? when + total
-        : when + total * decayScale[i];
-      if (held) {
-        // 누르고 있는 동안: 아주 천천히 줄어들며 계속 울려요
-        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.20), when + total);
-      } else {
-        g.gain.exponentialRampToValueAtTime(0.0001, end);
-      }
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = hf;
-      o.detune.value = (i % 2 === 0 ? 1 : -1) * (1.2 + i * 0.4); // 살짝 어긋난 현의 느낌
-      o.connect(g);
-      o.start(when);
-      o.stop(held ? when + total + 0.2 : end + 0.06);
-      oscs.push(o);
+      g.gain.linearRampToValueAtTime(basePeak, when + 0.008);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, basePeak * 0.35), when + 0.9);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + total);
+      carrier.connect(g);
+      g.connect(filt);
+      carrier.start(when); carrier.stop(when + total + 0.1);
+      mod.start(when); mod.stop(when + total + 0.1);
+      oscs.push(carrier, mod);
+      gains.push(g);
+    } else {
+      // 업라이트: 배음 + 살짝 어긋난 현 + 해머 노이즈
+      const amps = [1, 0.42, 0.2, 0.1, 0.05];
+      amps.forEach((a, i) => {
+        const partial = i + 1;
+        if (f * partial > 12000) return;
+        const g = ctx.createGain();
+        g.connect(filt);
+        gains.push(g);
+        const peak = basePeak * a;
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), when + 0.007);
+        if (held) {
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.22), when + total * 0.6);
+          g.gain.exponentialRampToValueAtTime(0.0001, when + total);
+        } else {
+          g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.16, total * (1 - i * 0.13)));
+        }
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f * partial;
+        o.detune.value = (i % 2 === 0 ? 1 : -1) * (1 + i * 0.5);
+        o.connect(g);
+        o.start(when);
+        o.stop(when + total + 0.15);
+        oscs.push(o);
+      });
     }
 
-    // 해머 어택: 짧은 대역 노이즈
-    if (this.noiseBuf) {
+    if (this.noiseBuf && !electric) {
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuf;
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = Math.min(5200, Math.max(500, f * 3));
-      bp.Q.value = 0.8;
+      bp.frequency.value = Math.min(4800, Math.max(500, f * 2.6));
+      bp.Q.value = 0.9;
       const ng = ctx.createGain();
-      const nv = 0.045 * vel;
+      const nv = 0.035 * vel;
       ng.gain.setValueAtTime(0.0001, when);
       ng.gain.linearRampToValueAtTime(nv, when + 0.002);
-      ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+      ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
       src.connect(bp); bp.connect(ng); ng.connect(out);
-      src.start(when, Math.random() * 0.4, 0.08);
+      src.start(when, Math.random() * 0.4, 0.07);
     }
 
-    const voice = { oscs, out, filt, gains, stopAt: when + total, released: false };
-    this.voices.add(voice);
-    const cleanup = () => {
-      this.voices.delete(voice);
-      try { out.disconnect(); } catch (e) {}
-    };
-    this._later(cleanup, (voice.stopAt - ctx.currentTime) * 1000 + 260);
+    const voice = { kind, oscs, out, filt, gains, stopAt: when + total, released: false };
+    this._track(voice, voice.stopAt, 300);
 
     if (!held) return voice;
-
     voice.release = (rel = releaseSec) => {
       if (voice.released) return;
       voice.released = true;
@@ -252,13 +446,16 @@ export class AudioEngine {
         try {
           if (typeof g.gain.cancelAndHoldAtTime === 'function') g.gain.cancelAndHoldAtTime(now);
           else { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(0.0001, now); }
-          g.gain.exponentialRampToValueAtTime(0.0001, now + sec);
-        } catch (e) { /* 무시 */ }
+          g.gain.setTargetAtTime(0.0001, now, sec / 3);
+        } catch (e) {}
       });
-      oscs.forEach((o) => { try { o.stop(now + sec + 0.06); } catch (e) {} });
+      oscs.forEach((o) => { try { o.stop(now + sec + 0.1); } catch (e) {} });
       this._later(() => {
-        if (this.voices.has(voice)) cleanup();
-      }, (sec + 0.25) * 1000);
+        if (this.voices.has(voice)) {
+          this.voices.delete(voice);
+          try { out.disconnect(); } catch (e) {}
+        }
+      }, (sec + 0.3) * 1000);
     };
     return voice;
   }
@@ -270,11 +467,11 @@ export class AudioEngine {
     const when = Math.max(ctx.currentTime, at ?? ctx.currentTime);
     const o = ctx.createOscillator();
     o.type = 'triangle';
-    o.frequency.setValueAtTime(strong ? 1400 : 1000, when);
-    o.frequency.exponentialRampToValueAtTime(strong ? 900 : 700, when + 0.05);
+    o.frequency.setValueAtTime(strong ? 1500 : 1050, when);
+    o.frequency.exponentialRampToValueAtTime(strong ? 950 : 720, when + 0.05);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime((strong ? 0.22 : 0.13) * vel, when + 0.003);
+    g.gain.linearRampToValueAtTime((strong ? 0.2 : 0.12) * vel, when + 0.003);
     g.gain.exponentialRampToValueAtTime(0.0001, when + 0.09);
     o.connect(g); g.connect(this.dry); g.connect(this.wet);
     o.start(when); o.stop(when + 0.12);
@@ -285,15 +482,12 @@ export class AudioEngine {
     if (!this.ctx || !this.noiseBuf) return;
     const ctx = this.ctx;
     const when = Math.max(ctx.currentTime, at ?? ctx.currentTime);
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
+    const src = ctx.createBufferSource(); src.buffer = this.noiseBuf;
     const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 1500;
-    bp.Q.value = 1.1;
+    bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.1;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(0.28 * vel, when + 0.004);
+    g.gain.linearRampToValueAtTime(0.26 * vel, when + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, when + 0.12);
     src.connect(bp); bp.connect(g); g.connect(this.dry); g.connect(this.wet);
     src.start(when, 0.1, 0.2);
@@ -345,8 +539,7 @@ export class AudioEngine {
   }
 
   /**
-   * 리듬 재생 (3주차): 메트로놈 · 박자 애니메이션 · 음표 재생을 한 타임라인에 맞춰요.
-   * 쉼표(rest)에는 소리를 내지 않지만 클릭과 박 콜백은 계속 진행됩니다.
+   * 리듬 재생: 메트로놈 · 박자 애니메이션 · 음표 재생을 한 타임라인에 맞춰요.
    * events: [{ at(박), beats, midi|midis, rest, vel, gate, valueId }]
    */
   playRhythm({
@@ -361,7 +554,6 @@ export class AudioEngine {
     const id = ++this._seq;
     const t0 = ctx.currentTime + lead;
     const start = t0 + countIn * spb;
-
     const beatAt = (b) => start + b * spb;
 
     for (let c = 0; c < countIn; c++) {
@@ -378,7 +570,7 @@ export class AudioEngine {
       const strong = b % beatsPerMeasure === 0;
       if (click) this.click(at, strong);
       if (clapOn) this.clap(at, strong ? 0.9 : 0.6);
-      if (click && subdivision >= 2) this.click(at + spb * 0.5, false, 0.34);
+      if (click && subdivision >= 2) this.click(at + spb * 0.5, false, 0.3);
       this._later(() => {
         if (id !== this._seq) return;
         if (onBeat) onBeat(b, b % beatsPerMeasure, strong);
@@ -453,7 +645,8 @@ export class AudioEngine {
     if (this.ctx) {
       const now = this.ctx.currentTime;
       this.voices.forEach((v) => {
-        v.oscs.forEach((o) => { try { o.stop(now); } catch (e) {} });
+        if (v.src) { try { v.src.stop(now); } catch (e) {} }
+        if (v.oscs) v.oscs.forEach((o) => { try { o.stop(now); } catch (e) {} });
         try { v.out.disconnect(); } catch (e) {}
       });
       this.voices.clear();

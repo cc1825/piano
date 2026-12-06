@@ -207,5 +207,107 @@ export function extraConceptVisual(kind) {
     return wrap;
   }
 
+  if (kind === 'bassClef' || kind === 'bassC3') {
+    const wrap = h('div');
+    const staff = createStaff({ notes: kind === 'bassC3' ? [48, 50, 53] : [48, 50, 52, 55], clef: 'bass', labels: true, interactive: false, maxNotes: 4, ariaLabel: '낮은음자리표 오선' });
+    wrap.append(staff.el);
+    wrap.append(h('div', { class: 'arrow-strip' },
+      h('span', { text: '낮은음자리표 = 낮은 음을 읽는 기준' }),
+      h('span', { text: '두 점은 넷째 줄(F)을 사이에 두어요' })
+    ));
+    return wrap;
+  }
+
+  if (kind === 'grandStaff') {
+    const wrap = h('div');
+    const staff = createStaff({
+      grand: true, labels: true, maxNotes: 6, timed: true, beatsPerMeasure: 4,
+      notes: [{ midi: 64, hand: 'r', at: 0, beats: 1 }, { midi: 64, hand: 'r', at: 1, beats: 1 }, { midi: 65, hand: 'r', at: 2, beats: 1 }, { midi: 67, hand: 'r', at: 3, beats: 1 }, { midi: 48, hand: 'l', at: 0, beats: 4 }],
+      ariaLabel: '큰보표',
+    });
+    wrap.append(staff.el);
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '위 단 = 오른손' }), h('span', { text: '아래 단 = 왼손' })));
+    return wrap;
+  }
+
+  if (kind === 'twoHand') {
+    const wrap = h('div', { class: 'cv-twohand' });
+    wrap.append(h('div', { class: 'cv-th-row' },
+      h('div', { class: 'cv-th-card r' }, h('b', { text: '오른손' }), h('span', { text: '멜로디 · 높은 소리' })),
+      h('div', { class: 'cv-th-card l' }, h('b', { text: '왼손' }), h('span', { text: '바탕 · 낮은 소리' }))
+    ));
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '번갈아 → 함께 → 한 손 유지' })));
+    return wrap;
+  }
+
+  if (kind === 'interval') {
+    const wrap = h('div');
+    wrap.append(h('div', { class: 'cv-int-pair' },
+      h('div', { class: 'cv-int-card' }, h('b', { text: '반음' }), h('span', { text: '바로 이웃한 건반 (미–파, 시–도)' })),
+      h('div', { class: 'cv-int-card' },
+        h('b', { text: '온음' }), h('span', { text: '반음 두 개 (도–레, 레–미)' }))
+    ));
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '피아노에서 실제 거리를 눈과 귀로' })));
+    return wrap;
+  }
+
+  if (kind === 'scale') {
+    const wrap = h('div', { class: 'cv-scale' });
+    const row = h('div', { class: 'cv-scale-row' });
+    ['도', '레', '미', '파', '솔', '라', '시', '도'].forEach((n, i) => {
+      row.append(h('span', { class: 'cv-scale-note' + (i === 7 ? ' top' : ''), text: n }));
+      if (i < 7) row.append(h('span', { class: 'cv-scale-step' + ((i === 2 || i === 6) ? ' half' : ''), text: (i === 2 || i === 6) ? '반' : '온' }));
+    });
+    wrap.append(row);
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '미–파, 시–도만 반음' })));
+    return wrap;
+  }
+
+  if (kind === 'chord') {
+    const wrap = h('div');
+    const staff = createStaff({ notes: [60, 64, 67], labels: true, interactive: false, maxNotes: 4, ariaLabel: '도미솔 화음' });
+    wrap.append(staff.el);
+    wrap.append(h('div', { class: 'cv-chord-row' }, h('span', { text: '도' }), h('span', { text: '+' }), h('span', { text: '미' }), h('span', { text: '+' }), h('span', { text: '솔' }), h('span', { text: '= C장조 화음' })));
+    return wrap;
+  }
+
+  if (kind === 'accompany') {
+    const wrap = h('div', { class: 'cv-acc' });
+    wrap.append(h('div', { class: 'cv-acc-row mel' }, h('b', { text: '오른손' }), h('span', { class: 'cv-acc-bar' }, [0, 1, 2, 3].map(() => h('i')))));
+    wrap.append(h('div', { class: 'cv-acc-row bass' }, h('b', { text: '왼손' }), h('span', { class: 'cv-acc-bar' }, h('i', { class: 'long' }))));
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '마디 첫 박에 근음 하나' })));
+    return wrap;
+  }
+
+  if (kind === 'expression') {
+    const wrap = h('div');
+    wrap.append(bars([['강하게', 92, 'long'], ['약하게', 34, 'short']]));
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '세기 · 빠르기 · 이어짐 · 끊김' })));
+    return wrap;
+  }
+
+  if (kind === 'structure') {
+    const wrap = h('div', { class: 'cv-struct' });
+    wrap.append(h('div', { class: 'cv-struct-row' }, ['A', 'A', 'B', 'A'].map((x, i) => h('span', { class: 'cv-struct-box' + (x === 'B' ? ' b' : ''), text: x }))));
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '반복되는 부분과 달라지는 부분' })));
+    return wrap;
+  }
+
+  if (kind === 'practicePlan') {
+    const wrap = h('div', { class: 'cv-plan' });
+    ['1구간', '2구간', '3구간', '4구간'].forEach((n, i) => {
+      wrap.append(h('div', { class: 'cv-plan-m' }, h('b', { text: n }), h('span', { text: i === 0 ? '어려움' : '괜찮음' })));
+    });
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '어려운 곳을 작게 나누어 먼저' })));
+    return wrap;
+  }
+
+  if (kind === 'recital') {
+    const wrap = h('div', { class: 'cv-recital' });
+    wrap.append(h('div', { class: 'cv-recital-stage', text: '🎹' }));
+    wrap.append(h('div', { class: 'arrow-strip' }, h('span', { text: '내가 만든 곡을 편안하게' })));
+    return wrap;
+  }
+
   return null;
 }

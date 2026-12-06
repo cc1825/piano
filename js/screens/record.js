@@ -236,13 +236,29 @@ export function renderRecord(root, ctx) {
     root.append(h('div', { class: 'empty-state' }, h('div', { class: 'es-ic', text: '🎵' }), '아직 만든 곡이 없어요.', h('br'), '수업에서 만든 리듬과 곡이 여기에 저장돼요.'));
   }
 
-  /* ---------- 5주차 예고 ---------- */
-  root.append(h('div', { class: 'section-title' }, h('h2', { text: '다음엔 무엇을 배울까요' })));
-  root.append(h('div', { class: 'next-card' },
-    h('div', { class: 'tiny', style: { fontWeight: '800', color: '#4F6653' }, text: '5주차 예고' }),
-    h('h3', { style: { marginTop: '4px' }, text: '왼손과 낮은음자리표' }),
-    h('p', { class: 'step-p', style: { marginTop: '8px', fontSize: '14px' }, text: '왼손으로 낮은 음역을 탐색하고, 왼손의 기준음 C3와 낮은음자리표를 배워요. 지금까지 읽은 높은음자리표 악보와 리듬이 왼손 위에서 다시 만나요.' })
-  ));
+  /* ---------- 다음 주 예고 ---------- */
+  const nextWeek = course.weeks.find((w) => store.completedCount(w) < w.days.length);
+  if (nextWeek) {
+    const nextDay = store.nextDay(nextWeek);
+    root.append(h('div', { class: 'section-title' }, h('h2', { text: '다음에 이어서' })));
+    const nc = h('div', { class: 'next-card' },
+      h('div', { class: 'tiny', style: { fontWeight: '800', color: '#4F6653' }, text: `${nextWeek.number}주차 · ${nextWeek.title}` }),
+      h('h3', { style: { marginTop: '4px' }, text: nextDay ? `Day ${nextDay.number} ${nextDay.title}` : '다음 수업' }),
+      h('p', { class: 'step-p', style: { marginTop: '8px', fontSize: '14px' }, text: nextWeek.subtitle })
+    );
+    if (nextDay) {
+      const go = h('button', { class: 'btn primary btn-sm', type: 'button', style: { marginTop: '10px' } }, '이어서 하기');
+      go.addEventListener('click', () => ctx.openLesson(nextDay.id));
+      nc.append(go);
+    }
+    root.append(nc);
+  } else {
+    root.append(h('div', { class: 'section-title' }, h('h2', { text: '14주 과정 완주' })));
+    root.append(h('div', { class: 'next-card' },
+      h('h3', { text: 'Day 1~98을 모두 마쳤어요' }),
+      h('p', { class: 'step-p', style: { marginTop: '8px', fontSize: '14px' }, text: '만든 곡과 소감이 이 기록에 그대로 남아 있어요. 언제든 다시 들어 보세요.' })
+    ));
+  }
 
   /* ---------- 마무리 소감 ---------- */
   root.append(h('div', { class: 'section-title' }, h('h2', { text: '마무리 소감' })));
