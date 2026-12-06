@@ -789,7 +789,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .w2-grid{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .w2-side{min-width:0}
 .w2-main{min-width:0;order:-1}
-.w2-linkkbd{margin-top:10px;max-width:430px}
+.w2-linkkbd{margin-top:10px;max-width:100%}
 .w2-linkkbd .keyboard{height:120px}
 .w2-mission-staff{margin-top:12px;max-width:420px}
 .sk-grid{margin-top:12px}
@@ -1386,7 +1386,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .song-staff-cell{width:100%;max-width:390px;margin:0 auto}
 .song-staff-cell .staff-wrap{max-width:100%;background:linear-gradient(180deg,#FFFDF9,#FBF5EA);border:1px solid var(--line);border-radius:12px;padding:4px 4px 0}
 .song-staff-cell .staff-svg{max-height:none;width:100%;height:auto}
-.song-kbd{margin-top:12px;max-width:430px}
+.song-kbd{margin-top:12px;max-width:100%}
 .song-kbd .keyboard{height:150px}
 .song-rhythm{margin-top:12px}
 @media (min-width:900px) and (orientation:landscape){
