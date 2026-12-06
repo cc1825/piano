@@ -113,7 +113,9 @@ function routineBlock(step, ctx) {
   const song = repertoireForWeek(weekNo);
   const songRow = h('div', { class: 'routine-song' });
   const songBtn = h('button', { class: 'btn ghost btn-sm', type: 'button' }, '연습곡 열기');
-  songBtn.addEventListener('click', () => ctx.openSong(weekNo));
+  songBtn.addEventListener('click', () => ctx.openSong(weekNo, {
+    from: 'lesson', dayId: ctx.day && ctx.day.id, step: ctx.stepIndex,
+  }));
   songRow.append(h('div', { class: 'rr-head' },
     h('span', { class: 'routine-label', text: '③ 이번 주 연습곡' }),
     h('b', { text: `${song.title} · ${song.subtitle}` })

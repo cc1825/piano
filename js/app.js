@@ -22,6 +22,7 @@ const state = {
   screen: 'home',
   dayId: null,
   songWeek: 1,
+  songReturn: null,   // 수업에서 연습곡으로 들어왔을 때 돌아갈 곳 {dayId, step}
   weekIndex: Math.max(0, Math.min(COURSE.weeks.length - 1, Number(store.settings.weekIndex) || 0)),
 };
 
@@ -32,10 +33,14 @@ const ctx = {
   course: COURSE,
   go,
   openLesson,
-  openSong: (weekNumber) => {
+  openSong: (weekNumber, opts = {}) => {
     state.songWeek = weekNumber || currentWeek().number;
+    state.songReturn = opts && opts.from === 'lesson'
+      ? { dayId: opts.dayId || state.dayId, step: opts.step == null ? null : opts.step }
+      : null;
     render('song', { reset: true });
   },
+  getSongReturn: () => state.songReturn,
   getWeekIndex: () => state.weekIndex,
   setWeek: (i) => {
     state.weekIndex = Math.max(0, Math.min(COURSE.weeks.length - 1, i));
@@ -105,6 +110,7 @@ function selectWeekOf(dayId) {
 function openLesson(dayId, step = null) {
   selectWeekOf(dayId);
   state.dayId = dayId;
+  state.songReturn = null;
   render('lesson', { dayId, step, reset: true });
 }
 

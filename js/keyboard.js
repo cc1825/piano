@@ -7,16 +7,17 @@ import { noteLabel, fullNoteName, isBlackKey, octaveOf } from './audio.js';
 const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_AFTER = new Set([0, 2, 5, 7, 9]); // 흰 건반 인덱스(한 옥타브 기준)
 
-/* 화면 폭에 맞는 옥타브 수 — 흰 건반이 36~42px 안에 들어오도록 */
+/* 화면 폭에 맞는 옥타브 수 — 태블릿·데스크톱은 2옥타브(흰 건반 15개)로 크게 */
 export function preferredOctaves() {
   const w = window.innerWidth;
-  if (w >= 1000) return 3;
   if (w >= 640) return 2;
   return 1;
 }
 export function preferredStart(octaves) {
   return octaves > 1 ? 48 : 60;
 }
+
+/* 건반은 자기 컨테이너 가로폭을 100% 채웁니다(옥타브 수는 요청한 그대로 유지). */
 
 export function createKeyboard({
   octaves = 1,
@@ -115,7 +116,7 @@ export function createKeyboard({
     layoutKeys();
   }
 
-  /** 흰 건반 폭을 실제 픽셀로 계산해 아담하게(최대 42px) 잡고 가운데 정렬 */
+  /** 건반이 컨테이너 가로폭을 꽉 채우도록(100%) 폭을 잡아요. 옥타브 수는 요청한 그대로 둡니다. */
   function layoutKeys() {
     const whiteCount = range.octaves * 7 + 1;
     const host = el.parentElement;
@@ -125,16 +126,14 @@ export function createKeyboard({
       hostW -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
     }
     if (!hostW) return;
-    const usable = hostW - 2;
-    let kw = Math.floor((usable - 16) / whiteCount);
-    kw = Math.max(29, Math.min(42, kw));
-    keyWidth = kw;
-    const innerW = kw * whiteCount;
-    inner.style.width = innerW + 'px';
-    el.style.width = (innerW + 18) + 'px';
+    const usable = hostW - 18; // .keyboard 좌우 padding(9+9)
+    if (usable <= 0) return;
+    keyWidth = usable / whiteCount;
+    inner.style.width = '100%';
+    el.style.width = '100%';
     el.style.maxWidth = '100%';
-    el.style.marginLeft = 'auto';
-    el.style.marginRight = 'auto';
+    el.style.marginLeft = '';
+    el.style.marginRight = '';
   }
 
   function paintLabels() {

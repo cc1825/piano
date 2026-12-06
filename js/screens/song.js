@@ -21,8 +21,12 @@ export function renderSong(root, ctx, weekNumber) {
 
   root.innerHTML = '';
 
-  const back = h('button', { class: 'btn ghost btn-sm', type: 'button' }, '← 홈으로');
-  back.addEventListener('click', () => ctx.go('home'));
+  const backTo = (typeof ctx.getSongReturn === 'function' ? ctx.getSongReturn() : null);
+  const back = h('button', { class: 'btn ghost btn-sm', type: 'button' }, backTo ? '← 수업으로' : '← 홈으로');
+  back.addEventListener('click', () => {
+    if (backTo) ctx.openLesson(backTo.dayId, backTo.step);
+    else ctx.go('home');
+  });
   root.append(h('div', { class: 'song-top-row' }, back,
     h('span', { class: 'pill gold', text: `${song.week}주차 연습곡` })));
 
@@ -55,8 +59,8 @@ export function renderSong(root, ctx, weekNumber) {
   const beatLine = h('span', { class: 'beat-pill', text: '준비' });
   controls.append(h('div', { class: 'row wrap', style: { gap: '10px' } }, playBtn,
     h('div', { class: 'row', style: { gap: '8px' } },
-      h('span', { class: 'tiny', style: { fontWeight: '800', color: 'var(--ink-soft)' }, text: '빠르기' }), tempoSeg)),
-    h('div', { class: 'spacer' }), beatLine);
+      h('span', { class: 'tiny', style: { fontWeight: '800', color: 'var(--ink-soft)' }, text: '빠르기' }), tempoSeg),
+    h('div', { class: 'spacer' }), beatLine));
   root.append(controls);
 
   /* ---------- 악보/건반 ---------- */

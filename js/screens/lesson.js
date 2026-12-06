@@ -90,6 +90,7 @@ export function renderLesson(root, ctx, dayId, startStep = null) {
       openSong: ctx.openSong,
       day,
       week,
+      stepIndex,
       settings: store.settings,
       onProgress: refresh,
       step,

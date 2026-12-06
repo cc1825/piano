@@ -215,7 +215,8 @@ svg{display:block}
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 16px,rgba(62,74,85,.06) 16px 17px);
   transform:rotate(-8deg);opacity:.35;pointer-events:none;
 }
-.hero-top{display:flex;align-items:center;justify-content:flex-start;gap:10px;position:relative;z-index:1;flex-wrap:wrap}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1;flex-wrap:nowrap}
+.hero-top > .pill{white-space:nowrap;flex:0 0 auto}
 .hero-week{font-size:12.5px;font-weight:800;color:#7A4E2E;background:rgba(255,255,255,.62);padding:5px 12px;border-radius:999px;border:1px solid rgba(180,133,91,.25)}
 .hero-title{font-size:29px;font-weight:800;letter-spacing:-.045em;line-height:1.26;margin-top:14px;color:#3B2E22;position:relative;z-index:1}
 .hero-title em{font-style:normal;color:#8B5F3B}
@@ -644,8 +645,8 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   .lesson-title{font-size:27px}
 }
 @media (min-width:1024px), (min-width:900px) and (orientation:landscape){
-  .view{max-width:980px;padding-left:36px;padding-right:36px}
-  .topbar-inner,.lesson-foot-inner{max-width:980px}
+  .view{max-width:1120px;padding-left:36px;padding-right:36px}
+  .topbar-inner,.lesson-foot-inner{max-width:1120px}
   #topbar{padding-top:14px}
   .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:8px 18px;align-items:end}
   .hero-art{display:block;grid-column:2;grid-row:1 / span 4;align-self:center;justify-self:end;position:relative;z-index:1}
@@ -736,7 +737,12 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   display:flex;gap:4px;padding:4px;border-radius:14px;
   background:rgba(255,255,255,.55);border:1px solid rgba(180,133,91,.25);
   position:relative;z-index:1;
+  flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
 }
+.week-switch::-webkit-scrollbar{display:none}
+.week-switch .ws-btn{flex:0 0 auto}
 .ws-btn{
   display:flex;flex-direction:column;align-items:flex-start;gap:0;
   padding:6px 10px;border-radius:10px;line-height:1.2;color:#7A6249;text-align:left;
@@ -852,7 +858,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .btn.primary.is-skip{box-shadow:0 1px 0 rgba(124,84,51,.3), 0 6px 14px rgba(150,105,66,.18)}
 
 @media (max-width:520px){
-  .hero-top{flex-wrap:wrap;row-gap:8px}
+  .hero-top{flex-wrap:nowrap;column-gap:10px}
   .ws-btn span{display:none}
   .sk-right .keyboard{height:180px}
   .sk-left .w2-mission-staff{max-width:270px;margin-left:auto;margin-right:auto}
@@ -878,7 +884,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   .sk-right .keyboard{height:200px}
   .sk-right .feedback-line{margin-top:8px}
   .w2-linkkbd{max-width:100%;margin-top:8px}
-  .w2-linkkbd .keyboard{height:112px}
+  .w2-linkkbd .keyboard{height:132px}
   .mm-slots{margin-top:8px}
   .staff-count{margin-top:4px}
   .sk-pair{flex-wrap:nowrap}
@@ -1367,13 +1373,15 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .song-tip-card{padding:16px 18px}
 .song-controls{margin-top:12px;padding:14px 16px}
 .song-controls .row{align-items:center}
+.song-controls .row.wrap{row-gap:14px}
+.song-controls .beat-pill{margin-top:2px}
 .song-display{margin-top:12px;padding:16px 18px}
 .song-solfege{font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--slate);background:var(--cream);border-radius:12px;padding:10px 13px;line-height:1.5}
-.song-phrases{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-.song-phrase{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);text-align:left}
+.song-phrases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.song-phrase{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);text-align:left;min-width:0}
 .song-phrase:active{transform:scale(.98);border-color:var(--wood)}
 .sp-num{font-size:9.5px;font-weight:800;color:var(--ink-faint)}
-.sp-notes{font-size:13px;font-weight:800;color:var(--slate)}
+.sp-notes{font-size:13px;font-weight:800;color:var(--slate);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .song-staff-grid{display:grid;gap:8px;margin-top:12px}
 .song-staff-cell{width:100%;max-width:390px;margin:0 auto}
 .song-staff-cell .staff-wrap{max-width:100%;background:linear-gradient(180deg,#FFFDF9,#FBF5EA);border:1px solid var(--line);border-radius:12px;padding:4px 4px 0}
@@ -1382,10 +1390,10 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .song-kbd .keyboard{height:150px}
 .song-rhythm{margin-top:12px}
 @media (min-width:900px) and (orientation:landscape){
-  .song-phrases{grid-template-columns:repeat(4,1fr)}
+  .song-phrases{grid-template-columns:repeat(4,minmax(0,1fr))}
   .song-staff-grid{grid-template-columns:repeat(2,1fr);gap:6px}
   .song-kbd{max-width:100%}
-  .song-kbd .keyboard{height:120px}
+  .song-kbd .keyboard{height:216px}
   .song-display{padding:12px 16px}
 }
 

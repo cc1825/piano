@@ -157,10 +157,14 @@ export function createStaff(opts = {}) {
       class: 'staff-head',
     });
     g.append(head);
-    const up = step <= 4;
+    /* 표준 기보법: 셋째 줄(B4, step 6)보다 아래 음은 기둥이 오른쪽 위로,
+       B4 이상은 왼쪽 아래로 내려갑니다. (p자가 아니라 ♩ / q 형태) */
+    const up = step < 6;
     const sx = up ? x + 6.2 : x - 6.2;
+    const STEM_LEN = 26;
     g.append(svgNode('line', {
-      x1: sx, y1: y - (up ? 1 : 26), x2: sx, y2: y + (up ? 26 : 1),
+      x1: sx, y1: up ? y + 1.5 : y - 1.5,
+      x2: sx, y2: up ? y - STEM_LEN : y + STEM_LEN,
       class: 'staff-stem',
     }));
     if (labels) {
