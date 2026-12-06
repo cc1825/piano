@@ -302,4 +302,5 @@ export function renderHome(root, ctx) {
   ));
 
   root.append(h('p', { class: 'tiny muted center', style: { marginTop: '22px' }, text: `${course.title} · Day ${firstDay}~${lastDay}` }));
+  root.append(h('p', { class: 'tiny muted center', style: { marginTop: '4px', opacity: '.75' }, text: '사운드 · Salamander Grand Piano (Alexander Holm, CC BY 3.0)' }));
 }
