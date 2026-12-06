@@ -79,12 +79,20 @@ svg{display:block}
 .brand-mark{display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(62,74,85,.2))}
 .brand-text{font-weight:800;font-size:16px;letter-spacing:-.02em;color:var(--slate)}
 .topbar-week{font-size:12.5px;font-weight:700;color:var(--wood-dark);background:var(--accent-soft);padding:4px 11px;border-radius:999px;white-space:nowrap}
+.brand-text{white-space:nowrap}
 .topbar-tools{display:flex;align-items:center;gap:8px;min-width:0}
 .timbre-pick{display:inline-flex;align-items:center;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 7px;box-shadow:var(--shadow-sm)}
 .timbre-pick .timbre-ic{font-size:11px;line-height:1;opacity:.8}
 .timbre-pick select{appearance:none;-webkit-appearance:none;border:none;background:transparent;font:inherit;font-size:11.5px;font-weight:800;color:var(--ink-soft);padding:3px 16px 3px 2px;max-width:132px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236B6157' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 2px center}
 .timbre-pick select:focus{outline:none}
-@media (max-width:430px){.timbre-pick select{max-width:96px}.topbar-week{font-size:11.5px;padding:3px 9px}}
+@media (max-width:430px){
+  .topbar-inner{gap:8px}
+  .brand-text{font-size:15px;white-space:nowrap}
+  .timbre-pick{padding:2px 4px 2px 5px}
+  .timbre-pick .timbre-ic{display:none}
+  .timbre-pick select{max-width:88px;font-size:10.5px;padding-right:14px}
+  .topbar-week{font-size:11px;padding:3px 8px}
+}
 
 .view{
   flex:1;
