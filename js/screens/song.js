@@ -82,7 +82,7 @@ export function renderSong(root, ctx, weekNumber) {
   measures.forEach((m, i) => {
     const b = h('button', { class: 'song-phrase', type: 'button' },
       h('span', { class: 'sp-num', text: `${i + 1}마디` }),
-      h('span', { class: 'sp-notes', text: m.map((x) => noteLabel(x.midi || (x.midis || [])[0])).join(' ') })
+      h('span', { class: 'sp-notes', text: (m.some((x) => x.hand !== 'l') ? m.filter((x) => x.hand !== 'l') : m).map((x) => noteLabel(x.midi || (x.midis || [])[0])).join(' ') })
     );
     b.addEventListener('click', () => playRange(i));
     phraseRow.append(b);
