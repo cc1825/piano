@@ -29,6 +29,7 @@ export function createMetronome({
 
   const el = document.createElement('div');
   el.className = 'metro';
+  el.dataset.on = 'false';
   el.setAttribute('role', 'group');
   el.setAttribute('aria-label', label);
 
