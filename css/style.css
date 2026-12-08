@@ -434,7 +434,7 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   transition:background .08s ease, transform .06s ease, box-shadow .12s ease;
   -webkit-tap-highlight-color:transparent;
 }
-.wkey .klabel{font-size:11.5px;font-weight:700;color:#A3937C;pointer-events:none;letter-spacing:-.02em}
+.wkey .klabel{font-size:11.5px;font-weight:700;color:#A3937C;pointer-events:none;letter-spacing:-.02em;white-space:nowrap}
 .wkey.is-active{background:linear-gradient(180deg,#FFE9C8,#F8D7A6 80%,#EFC288);transform:translateY(1.5px);box-shadow:inset 0 -2px 0 rgba(150,105,60,.25)}
 .wkey.is-hint{animation:hintGlow 1.3s ease-in-out infinite}
 @keyframes hintGlow{0%,100%{box-shadow:inset 0 0 0 2px rgba(217,149,79,.35)}50%{box-shadow:inset 0 0 0 3px rgba(217,149,79,.85), 0 0 16px rgba(217,149,79,.5)}}
@@ -476,6 +476,14 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
 .octave-ctl{display:inline-flex;align-items:center;gap:8px;background:var(--cream-2);border:1px solid var(--line);border-radius:12px;padding:5px 6px}
 .octave-ctl button{width:28px;height:26px;border-radius:8px;background:var(--paper);font-weight:800;color:var(--slate);box-shadow:0 1px 2px rgba(70,55,35,.1)}
 .octave-ctl span{font-size:12.5px;font-weight:700;color:var(--ink-soft);min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+/* 서스테인 토글: 그룹 강조와 같은 모양, 켜지면 색이 살아납니다. */
+.sustain-toggle[aria-pressed="true"]{background:#F1F7EF;border-color:#C9DCCB}
+/* 건반 탐색 상단 줄: 좁은 화면에서는 토글 두 개(그룹 강조·서스테인)를 한 줄에 나란히 두고
+   음이름·옥타브 조절은 다음 줄로 내려 겹치지 않게 합니다. */
+@media (max-width:600px){
+  .explore-screen .kbd-toolbar .toggle{order:-1}
+  .explore-screen .kbd-toolbar{gap:7px}
+}
 
 /* 찾기 미션 */
 .mission{
@@ -687,6 +695,11 @@ body.in-lesson .view{padding-bottom:calc(var(--nav-h) + 130px)}
   .hero-title{font-size:25px}
   .keyboard{height:auto}
   .wkey .klabel{font-size:10px}
+}
+/* 한 옥타브로는 곡이 안 들어가 2옥타브 건반이 되는 좁은 화면 — 계이름이 두 줄로
+   접히지 않게 조금 작게 */
+@media (max-width:639px){
+  .wkey .klabel{font-size:9.5px}
 }
 /* 태블릿 가로모드 — 수업 내용과 건반이 한 화면에 편하게 */
 @media (min-width:900px) and (orientation:landscape){

@@ -366,10 +366,12 @@ function staffPerformance(step, ctx) {
 
   el.append(h('p', { class: 'step-p', text: step.prompt }));
 
+  /* 이 단계는 '첫 4마디 미니 연주'입니다. 곡 전체(16마디)는 연습곡 화면에서 봐요. */
+  const shownMeasures = measures.slice(0, 4);
   const staffGrid = h('div', { class: 'song-staff-grid' });
   const staffs = [];
   let offset = 0;
-  measures.forEach((m, mi) => {
+  shownMeasures.forEach((m, mi) => {
     const st = createStaff({ notes: m.map((x) => x.midi), labels: true, interactive: false, compact: true, maxNotes: m.length, ariaLabel: `${mi + 1}마디` });
     staffs.push({ st, offset });
     offset += m.length;
@@ -377,10 +379,11 @@ function staffPerformance(step, ctx) {
   });
   el.append(staffGrid);
 
+  const shownNotes = shownMeasures.flat();
   const info = h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '10px' } },
-    h('span', { class: 'pill gold', text: `첫 음 · ${noteLabel(song.notes[0].midi)}` }),
-    h('span', { class: 'pill sage', text: `마지막 음 · ${noteLabel(song.notes[song.notes.length - 1].midi)}` }),
-    h('span', { class: 'pill slate', text: `${measures.length}마디 · ${song.notes.length}개 음` })
+    h('span', { class: 'pill gold', text: `첫 음 · ${noteLabel(shownNotes[0].midi)}` }),
+    h('span', { class: 'pill sage', text: `곡의 마지막 음 · ${noteLabel(song.notes.filter((n) => n.hand !== 'l').pop().midi)}` }),
+    h('span', { class: 'pill slate', text: `${song.title} 첫 4마디 · ${shownNotes.length}개 음` })
   );
   el.append(info);
 
@@ -395,7 +398,7 @@ function staffPerformance(step, ctx) {
   el.append(actions);
 
   el.append(h('div', { class: 'tip-inline' }, h('span', { class: 'ti', text: '🎹' }),
-    h('span', { text: '악보의 음표를 눈으로 따라가며 진짜 피아노에서 한 마디씩 연주해 보세요. 앱은 채점하지 않아요.' })));
+    h('span', { text: '악보의 음표를 눈으로 따라가며 진짜 피아노에서 한 마디씩 연주해 보세요. 곡 전체는 연습곡 화면에서 들을 수 있어요. 앱은 채점하지 않아요.' })));
 
   const hint = h('div', { class: 'feedback-line' });
   el.append(hint);
@@ -423,10 +426,10 @@ function staffPerformance(step, ctx) {
     playBtn.innerHTML = '';
     playBtn.append(h('span', { html: ICON.stop }), h('span', { text: '멈춤' }));
     const from = range ? range[0] * 4 : 0;
-    const to = range ? range[1] * 4 : measures.length * 4;
+    const to = range ? range[1] * 4 : shownMeasures.length * 4;
     const evs = events.filter((e) => e.at >= from && e.at < to).map((e) => ({ ...e, at: e.at - from }));
     audio.playRhythm({
-      events: evs, measures: range ? (range[1] - range[0]) : measures.length, beatsPerMeasure: 4, bpm: step.bpm || 76, countIn: 4,
+      events: evs, measures: range ? (range[1] - range[0]) : shownMeasures.length, beatsPerMeasure: 4, bpm: step.bpm || 76, countIn: 4,
       onBeat: (b, inM) => {
         beatLine.innerHTML = '';
         beatLine.append(h('span', { class: 'beat-pill', text: b < 0 ? '하나 둘 셋 넷' : `${Math.floor((b + from) / 4) + 1}마디 ${inM + 1}박` }));

@@ -49,6 +49,29 @@ export function rangeForNotes(lo, hi) {
   return { octaves: STANDARD_OCTAVES, startMidi: STANDARD_START };
 }
 
+/**
+ * 곡의 음역(lo~hi)을 담는 건반 범위를 고릅니다.
+ * 기본 건반(C3~C5) 안에 다 들어오면 그대로 쓰고, 넘으면 도 단위로 옥타브를 옮깁니다.
+ * (예: 미뉴엣처럼 솔5까지 올라가는 곡은 C4~C6으로 보여 줍니다.)
+ */
+export function rangeForSpan(lo, hi) {
+  const wanted = preferredOctaves();
+  if (lo == null || hi == null) return { octaves: wanted, startMidi: preferredStart(wanted) };
+  const wantedSpan = wanted * 12;
+  if (lo >= STANDARD_START && hi <= STANDARD_START + wantedSpan) {
+    return { octaves: wanted, startMidi: STANDARD_START };
+  }
+  for (const oc of [wanted, 2]) {
+    const span = oc * 12;
+    if (hi - lo > span) continue;
+    let start = 12 * Math.floor(lo / 12);
+    if (start + span < hi) start += 12;
+    start = Math.max(24, Math.min(96 - span, start));
+    if (lo >= start && hi <= start + span) return { octaves: oc, startMidi: start };
+  }
+  return { octaves: 2, startMidi: STANDARD_START };
+}
+
 /** 단계·곡 데이터에서 필요한 음역(lo·hi)을 재귀적으로 찾아냅니다. */
 export function noteSpanOf(data, depth = 0) {
   const found = [];

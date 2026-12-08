@@ -7,11 +7,11 @@
    ============================================================ */
 
 import { h, ICON, icon } from '../ui.js';
-import { createKeyboard, preferredOctaves, preferredStart, rangeForNotes, noteSpanOf } from '../keyboard.js';
+import { createKeyboard, preferredOctaves, preferredStart, rangeForSpan } from '../keyboard.js';
 import { audio, noteLabel, octaveOf, fullNoteName } from '../audio.js';
 import { createScoreLine } from '../scoreline.js';
 import { createMetronome } from '../metronome.js';
-import { REPERTOIRE, repertoireForWeek, songEvents } from '../repertoire.js';
+import { REPERTOIRE, repertoireForWeek, songEvents, melodySpan } from '../repertoire.js';
 
 const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11];
 
@@ -72,6 +72,19 @@ export function renderExplore(root, ctx) {
     store.setSetting('showGroups', groups);
   });
   toolbar.append(groupBtn);
+
+  /* 서스테인(페달) — 기본은 꺼짐. 켜면 손을 떼도 음이 길게 울립니다. */
+  let sustainOn = false;
+  audio.setSustain(false);
+  const sustainBtn = h('button', { class: 'toggle', type: 'button', 'aria-pressed': 'false', title: '페달을 밟은 것처럼 음을 길게 울립니다' },
+    h('span', { class: 'tsw' }), '서스테인');
+  sustainBtn.addEventListener('click', () => {
+    sustainOn = !sustainOn;
+    sustainBtn.setAttribute('aria-pressed', sustainOn ? 'true' : 'false');
+    audio.setSustain(sustainOn);
+  });
+  sustainBtn.classList.add('sustain-toggle');
+  toolbar.append(sustainBtn);
 
   const octWrap = h('div', { class: 'octave-ctl' });
   const octDown = h('button', { type: 'button', 'aria-label': '한 옥타브 낮게', text: '−' });
@@ -235,6 +248,17 @@ export function renderExplore(root, ctx) {
 
   /* ---------- 건반 ---------- */
   let kb = null;
+  const keyHandles = new Map(); // pointerId → audio.hold 결과
+
+  function endKey(pointerId) {
+    const handle = keyHandles.get(pointerId);
+    if (!handle) return;
+    keyHandles.delete(pointerId);
+    try { handle.release(); } catch (e) {}
+  }
+  function endAllKeys() {
+    Array.from(keyHandles.keys()).forEach(endKey);
+  }
 
   function rebuildKeyboard() {
     const prev = kb;
@@ -251,14 +275,17 @@ export function renderExplore(root, ctx) {
       noteStyle: style,
       labels: showLabels,
       showGroups: groups,
-      onKey: (midi) => {
-        if (!kb || kb.pressedMidis().length <= 1) audio.stopAll();
-        audio.play(midi, { dur: 1.1, vel: 0.85 });
+      onPress: (midi, node, pointerId) => {
+        /* 같은 손가락이 다른 건반으로 미끄러지면 앞 음을 먼저 뗍니다. */
+        endKey(pointerId);
+        const handle = audio.hold(midi, { vel: 0.85 });
+        if (handle) keyHandles.set(pointerId, handle);
         history.push(midi);
         if (history.length > 18) history.shift();
         drawPitch();
         if (findOn) checkFind(midi);
       },
+      onRelease: (midi, pointerId) => endKey(pointerId),
     });
     kbWrap.append(kb.el);
     octLabel.textContent = `C${octaveOf(startMidi)}`;
@@ -387,8 +414,8 @@ export function renderExplore(root, ctx) {
     met.setBpm(song.tempo || 80);
 
     if (kb) {
-      const span = noteSpanOf(song.notes) || { lo: 60, hi: 72 };
-      const range = rangeForNotes(span.lo, span.hi);
+      const span = melodySpan(song) || { lo: 60, hi: 72 };
+      const range = rangeForSpan(span.lo, span.hi);
       kb.setRange(range);
       startMidi = range.startMidi;
       octLabel.textContent = `C${octaveOf(startMidi)}`;
@@ -409,7 +436,8 @@ export function renderExplore(root, ctx) {
     audio.stopAll();
     audio.playRhythm({
       events: evs, measures: 1, beatsPerMeasure: meter, bpm: met.bpm,
-      countIn: meter,
+      /* 한 마디(왼손 자리 포함) 미리 듣기는 예비박 없이 바로 소리가 나게 */
+      countIn: 0,
       click: !met.isOn,
       onEvent: (ev) => {
         (ev.midis || [ev.midi]).forEach((m) => {
@@ -450,7 +478,11 @@ export function renderExplore(root, ctx) {
     if (plotRO) plotRO.disconnect();
     if (scoreLine) scoreLine.destroy();
     met.destroy();
+    endAllKeys();
     if (kb) kb.destroy();
+    /* 다른 화면으로 이동하면 서스테인은 꺼진 기본 상태로 돌아갑니다. */
+    sustainOn = false;
+    audio.setSustain(false);
     audio.stopAll();
     root.classList.remove('explore-screen');
   };

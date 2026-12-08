@@ -1,13 +1,26 @@
 /* ============================================================
    audio.js — 피아노 소리 엔진
    · 기본: 실제 어쿠스틱 그랜드 피아노 녹음 샘플(audio/*.mp3, 3반음 간격)
-     — 사이 반음은 playbackRate 보간, 릴리스 엔벨로프 + 짧은 리버브
+     — 사이 반음은 playbackRate 보간
+   · 기본 상태는 '잔향 없음'입니다. 손을 떼면 댐퍼가 닿은 것처럼 바로 끊기고
+     (짧은 릴리스), 공간 울림(리버브)도 꺼져 있어요.
+     서스테인(setSustain(true))을 켜면 페달을 밟은 것처럼 길게 울리고
+     홀 리버브가 함께 살아납니다.
    · 음색 선택: 그랜드 피아노(샘플) / 따뜻한 업라이트(합성) / 부드러운 일렉트릭(FM)
    · 샘플을 아직 못 읽었거나 실패하면 합성음으로 자연스럽게 대체합니다.
    샘플 출처: Salamander Grand Piano (Alexander Holm, CC BY 3.0) — audio/LICENSES.txt
    ============================================================ */
 
 const A4 = 440;
+
+/* ---------- 소리 길이 기준값 ---------- */
+/* 기본(서스테인 꺼짐): 손을 떼면 클릭 노이즈만 피할 만큼만 짧게 끊습니다. */
+const RELEASE_DAMPED = 0.09;   // 초
+/* 서스테인 켜짐: 페달을 밟은 것처럼 자연스럽게 길게 남깁니다. */
+const RELEASE_SUSTAIN = 1.35;  // 초
+/* 리버브(공간 울림) 세기 — 기본은 0, 서스테인을 켜면 홀 울림이 살아납니다. */
+const WET_SUSTAIN = 0.18;
+const WET_OFF = 0;
 export const midiToFreq = (m) => A4 * Math.pow(2, (m - 69) / 12);
 
 export const KO_NAMES = ['도', '레', '미', '파', '솔', '라', '시'];
@@ -90,6 +103,7 @@ export class AudioEngine {
     this._seq = 0;
     this.unlocked = false;
     this.timbre = 'grand';
+    this.sustain = false;       // 기본: 잔향 없음, 손 떼면 바로 끊김
     this.samples = [];          // [{ midi, buffer }]
     this.samplesLoading = false;
     this.samplesLoaded = false;
@@ -127,7 +141,7 @@ export class AudioEngine {
     const conv = ctx.createConvolver();
     conv.buffer = makeReverbIR(ctx);
     const wet = ctx.createGain();
-    wet.gain.value = 0.15;
+    wet.gain.value = this.sustain ? WET_SUSTAIN : WET_OFF;
     dry.connect(conv);
     conv.connect(wet);
     wet.connect(master);
@@ -185,6 +199,50 @@ export class AudioEngine {
     if (id === 'grand' && this.ctx) this._loadSamples();
   }
 
+  /**
+   * 서스테인(페달) 켜기/끄기
+   * · 켜면: 홀 리버브가 서서히 살아나고, 손을 떼도 음이 1.2~1.5초쯤 길게 남습니다.
+   * · 끄면: 공간 울림을 바로 0으로 내리고, 아직 울리는 여운도 짧게 정리합니다.
+   */
+  setSustain(enabled) {
+    const on = !!enabled;
+    const changed = on !== this.sustain;
+    this.sustain = on;
+    if (!this.ctx || !this.wet) return this.sustain;
+    const now = this.ctx.currentTime;
+    const g = this.wet.gain;
+    try {
+      if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(now);
+      else g.cancelScheduledValues(now);
+      /* 끌 때는 곧바로(0.02초) 0으로, 켤 때는 0.15초에 걸쳐 부드럽게 */
+      g.setTargetAtTime(on ? WET_SUSTAIN : WET_OFF, now, on ? 0.06 : 0.008);
+    } catch (e) {}
+    if (!on && changed) this._dampRing(RELEASE_DAMPED);
+    return this.sustain;
+  }
+
+  /** 서스테인을 끌 때 아직 울리던 여운만 짧게 정리합니다(누르고 있는 건반은 그대로). */
+  _dampRing(sec = RELEASE_DAMPED) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const stopAt = now + sec + 0.06;
+    this.voices.forEach((v) => {
+      if (v.held && !v.released) return;
+      if (v.damped) return;
+      v.damped = true;
+      const nodes = (v.gains && v.gains.length) ? v.gains : (v.out ? [v.out] : []);
+      nodes.forEach((n) => {
+        try {
+          if (typeof n.gain.cancelAndHoldAtTime === 'function') n.gain.cancelAndHoldAtTime(now);
+          else n.gain.cancelScheduledValues(now);
+          n.gain.setTargetAtTime(0.0001, now, Math.max(0.008, sec / 3.5));
+        } catch (e) {}
+      });
+      if (v.src) { try { v.src.stop(stopAt); } catch (e) {} }
+      if (v.oscs) v.oscs.forEach((o) => { try { o.stop(stopAt); } catch (e) {} });
+    });
+  }
+
   sampleStatus() {
     return {
       loaded: this.samplesLoaded,
@@ -236,12 +294,15 @@ export class AudioEngine {
 
   /**
    * 건반을 누르고 있는 동안 소리 유지
-   * 실제 피아노처럼 어택 뒤 자연스럽게 줄어들고, 떼면 댐퍼가 닿아 짧게 사라집니다.
+   * 실제 피아노처럼 어택 뒤 자연스럽게 줄어들고, 떼면 댐퍼가 닿습니다.
+   * · 기본: 떼는 즉시 짧게 끊김(RELEASE_DAMPED)
+   * · 서스테인: 페달을 밟은 것처럼 길게 남음(RELEASE_SUSTAIN)
    */
-  hold(midi, { vel = 0.82, release = 0.22 } = {}) {
+  hold(midi, { vel = 0.82, release = null } = {}) {
     if (!this.ctx) return { release() {} };
     const ctx = this.ctx;
-    const voice = this._voice(midi, ctx.currentTime, 12, Math.max(0.05, Math.min(1, vel)), { hold: true, release });
+    const rel = release == null ? (this.sustain ? RELEASE_SUSTAIN : RELEASE_DAMPED) : release;
+    const voice = this._voice(midi, ctx.currentTime, 12, Math.max(0.05, Math.min(1, vel)), { hold: true, release: rel });
     return voice || { release() {} };
   }
 
@@ -283,16 +344,29 @@ export class AudioEngine {
   _sampleVoice(midi, sample, when, dur, vel, opts = {}) {
     const ctx = this.ctx;
     const held = !!opts.hold;
-    const releaseSec = Math.max(0.06, opts.release ?? 0.22);
+    const sustain = !!this.sustain;
+    const releaseSec = Math.max(0.05, opts.release ?? (sustain ? RELEASE_SUSTAIN : RELEASE_DAMPED));
     const rate = midiToFreq(midi) / midiToFreq(sample.midi);
     const bufDur = sample.buffer.duration / rate;
     const out = ctx.createGain();
     const peak = 0.52 * Math.pow(vel, 1.35);
+
+    /* 멈추는 시점과 마지막 페이드 길이
+       · 서스테인 꺼짐: 음 길이 + 아주 짧은 여운(0.10~0.35초) 뒤 깔끔하게 끊김
+       · 서스테인 켜짐: 음 길이 + 1.35초까지 자연스럽게 남음 */
+    const ring = sustain ? RELEASE_SUSTAIN : Math.min(0.35, Math.max(0.10, dur * 0.3));
+    const fadeSec = sustain ? 0.9 : 0.08;
+    const stopAt = held
+      ? when + Math.min(9, bufDur)
+      : Math.min(when + dur + ring + 0.03, when + bufDur);
+    const fadeStart = Math.max(when + 0.05, stopAt - fadeSec);
+
     out.gain.setValueAtTime(0.0001, when);
     out.gain.linearRampToValueAtTime(peak, when + 0.006);
     // 자연스러운 감쇠: 처음 1.1초에 조금 줄고, 이후 천천히
     out.gain.setTargetAtTime(peak * 0.66, when + 0.02, 0.32);
-    out.gain.setTargetAtTime(peak * 0.34, when + 1.1, 1.6);
+    if (when + 1.1 < fadeStart) out.gain.setTargetAtTime(peak * 0.34, when + 1.1, 1.6);
+    if (!held) out.gain.setTargetAtTime(0.0001, fadeStart, Math.max(0.01, fadeSec / 3.5));
 
     const body = ctx.createBiquadFilter();
     body.type = 'lowpass';
@@ -311,12 +385,11 @@ export class AudioEngine {
     src.buffer = sample.buffer;
     src.playbackRate.value = rate;
     src.connect(out);
-    const endAt = when + dur;
-    src.start(when, 0, Math.min(sample.buffer.duration, held ? 8 : Math.max(dur, 0.1) + 1.4));
-    const stopAt = held ? when + Math.min(9, bufDur) : Math.min(when + dur + 0.8, when + bufDur);
-    try { src.stop(stopAt); } catch (e) {}
+    const playLen = Math.min(sample.buffer.duration, held ? 8 : Math.max(dur + ring, 0.1) + 0.05);
+    src.start(when, 0, playLen);
+    try { src.stop(stopAt + 0.05); } catch (e) {}
 
-    const voice = { kind: 'sample', src, out, stopAt, released: false };
+    const voice = { kind: 'sample', src, out, stopAt, released: false, held, damped: false };
     this._track(voice, stopAt, 420);
 
     if (!held) return voice;
@@ -325,17 +398,21 @@ export class AudioEngine {
       voice.released = true;
       const now = ctx.currentTime;
       const sec = Math.max(0.05, rel);
+      /* 짧은 릴리스(0.09초)는 거의 즉시, 서스테인(1.35초)은 페달처럼 완만하게 */
+      const tau = Math.max(0.02, sec * 0.55);
       try {
-        out.gain.cancelScheduledValues(now);
-        out.gain.setTargetAtTime(0.0001, now, sec / 3.2);
+        if (typeof out.gain.cancelAndHoldAtTime === 'function') out.gain.cancelAndHoldAtTime(now);
+        else out.gain.cancelScheduledValues(now);
+        out.gain.setTargetAtTime(0.0001, now, tau);
       } catch (e) {}
-      try { src.stop(now + sec + 0.06); } catch (e) {}
+      const tail = sec * 2 + 0.06;
+      try { src.stop(now + tail); } catch (e) {}
       this._later(() => {
         if (this.voices.has(voice)) {
           this.voices.delete(voice);
           try { out.disconnect(); } catch (e) {}
         }
-      }, (sec + 0.3) * 1000);
+      }, tail * 1000 + 220);
     };
     return voice;
   }
@@ -345,7 +422,8 @@ export class AudioEngine {
     const ctx = this.ctx;
     const f = midiToFreq(midi);
     const held = !!opts.hold;
-    const releaseSec = Math.max(0.06, opts.release ?? 0.22);
+    const sustain = !!this.sustain;
+    const releaseSec = Math.max(0.05, opts.release ?? (sustain ? RELEASE_SUSTAIN : RELEASE_DAMPED));
     const electric = kind === 'electric';
 
     const out = ctx.createGain();
@@ -359,7 +437,8 @@ export class AudioEngine {
     out.connect(this.dry);
     out.connect(this.wet);
 
-    const total = held ? 12 : Math.min(3.2, Math.max(0.3, dur * 1.05));
+    /* 서스테인을 켜면 합성음도 여운을 조금 더 길게 남깁니다. */
+    const total = held ? 12 : Math.min(sustain ? 4.6 : 3.2, Math.max(0.3, dur * 1.05) + (sustain ? RELEASE_SUSTAIN : 0));
     const oscs = [];
     const gains = [];
     const basePeak = (electric ? 0.115 : 0.12) * vel * gainScale;
@@ -433,7 +512,7 @@ export class AudioEngine {
       src.start(when, Math.random() * 0.4, 0.07);
     }
 
-    const voice = { kind, oscs, out, filt, gains, stopAt: when + total, released: false };
+    const voice = { kind, oscs, out, filt, gains, stopAt: when + total, released: false, held, damped: false };
     this._track(voice, voice.stopAt, 300);
 
     if (!held) return voice;
@@ -446,16 +525,17 @@ export class AudioEngine {
         try {
           if (typeof g.gain.cancelAndHoldAtTime === 'function') g.gain.cancelAndHoldAtTime(now);
           else { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(0.0001, now); }
-          g.gain.setTargetAtTime(0.0001, now, sec / 3);
+          g.gain.setTargetAtTime(0.0001, now, Math.max(0.02, sec * 0.5));
         } catch (e) {}
       });
-      oscs.forEach((o) => { try { o.stop(now + sec + 0.1); } catch (e) {} });
+      const tail = sec * 2 + 0.1;
+      oscs.forEach((o) => { try { o.stop(now + tail); } catch (e) {} });
       this._later(() => {
         if (this.voices.has(voice)) {
           this.voices.delete(voice);
           try { out.disconnect(); } catch (e) {}
         }
-      }, (sec + 0.3) * 1000);
+      }, tail * 1000 + 220);
     };
     return voice;
   }

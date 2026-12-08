@@ -7,7 +7,7 @@
    · VERSION을 올리면 예전 캐시는 activate에서 지웁니다.
    ============================================================ */
 
-const VERSION = 'piano-v1-2026-12-08';
+const VERSION = 'piano-v1-2026-12-08b';
 const SHELL_CACHE = `${VERSION}-shell`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 

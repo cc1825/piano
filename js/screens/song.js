@@ -9,10 +9,10 @@
 
 import { h, ICON, icon } from '../ui.js';
 import { audio } from '../audio.js';
-import { createKeyboard, rangeForNotes, noteSpanOf } from '../keyboard.js';
+import { createKeyboard, rangeForSpan } from '../keyboard.js';
 import { createScoreLine } from '../scoreline.js';
 import { createMetronome } from '../metronome.js';
-import { repertoireForWeek, songEvents, songTotalBeats } from '../repertoire.js';
+import { repertoireForWeek, songEvents, songTotalBeats, melodyNotes, melodySpan } from '../repertoire.js';
 
 export function renderSong(root, ctx, weekNumber) {
   const song = repertoireForWeek(weekNumber);
@@ -72,15 +72,16 @@ export function renderSong(root, ctx, weekNumber) {
   const kbdCard = h('div', { class: 'card sp-kbd' });
   root.append(kbdCard);
 
-  const span = noteSpanOf(song.notes) || { lo: 60, hi: 72 };
+  /* 건반은 오른손 멜로디가 다 들어오는 범위로 (왼손 근음은 악보 '왼손' 줄에 글자로) */
+  const span = melodySpan(song) || { lo: 60, hi: 72 };
   const kb = createKeyboard({
-    ...rangeForNotes(span.lo, span.hi),
+    ...rangeForSpan(span.lo, span.hi),
     labels: true, ariaLabel: '연습곡 건반',
     onKey: (m) => audio.play(m, { dur: 1.0, vel: 0.85 }),
   });
   kbdCard.append(kb.el);
-  const firstMeasure = events.filter((e) => (e.at || 0) < meter);
-  kb.setHints(Array.from(new Set(firstMeasure.flatMap((x) => (x.midis || [x.midi])))));
+  const firstMeasureMelody = melodyNotes(song).filter((nt) => (nt.at || 0) < meter);
+  kb.setHints(Array.from(new Set(firstMeasureMelody.flatMap((x) => (x.midis || [x.midi])))));
 
   /* ---------- 한 줄 악보 그리기 ---------- */
   const score = createScoreLine({
@@ -143,7 +144,9 @@ export function renderSong(root, ctx, weekNumber) {
     startUI();
     audio.playRhythm({
       events: evs, measures: 1, beatsPerMeasure: meter, bpm: met.bpm,
-      countIn: meter,
+      /* 한 마디 미리 듣기는 예비박 없이 누르자마자 그 마디가 들리게 합니다.
+         (전체 듣기 play()만 countIn: meter 로 박을 세고 시작) */
+      countIn: 0,
       onBeat: (b, inM) => {
         beatLine.textContent = b < 0 ? '준비' : `${mi + 1}마디 ${inM + 1}박`;
         beatLine.classList.toggle('strong', inM === 0);
