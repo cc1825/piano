@@ -1,10 +1,17 @@
 /* ============================================================
-   screens/explore.js — 건반 탐색
+   screens/explore.js — 건반 탐색 (자유 연주)
+   · 건반 바로 위에 메트로놈, 그 위에 고른 악보의 한 줄 악보
+   · '소리 찾기'는 켜고 끌 수 있어요. 끄면 퀴즈가 접히고
+     건반을 마음껏 누르며 자유롭게 연주할 수 있습니다.
+   · 앱에 들어 있는 14주차 연습곡 악보를 골라 건반 위에서 볼 수 있어요.
    ============================================================ */
 
 import { h, ICON, icon } from '../ui.js';
-import { createKeyboard, preferredOctaves, preferredStart } from '../keyboard.js';
-import { audio, noteLabel, octaveOf, isBlackKey, fullNoteName } from '../audio.js';
+import { createKeyboard, preferredOctaves, preferredStart, rangeForNotes, noteSpanOf } from '../keyboard.js';
+import { audio, noteLabel, octaveOf, fullNoteName } from '../audio.js';
+import { createScoreLine } from '../scoreline.js';
+import { createMetronome } from '../metronome.js';
+import { REPERTOIRE, repertoireForWeek, songEvents } from '../repertoire.js';
 
 const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11];
 
@@ -19,12 +26,16 @@ export function renderExplore(root, ctx) {
   let target = null;
   let tries = 0;
 
+  let findOn = store.settings.exploreFind !== false;
+  let songWeek = Number(store.settings.exploreSong) || null;
+
   root.innerHTML = '';
+  root.classList.add('explore-screen');
 
   const screenHead = h('div', { class: 'screen-head' },
     h('div', { class: 'eyebrow', text: '자유롭게 눌러 보는 곳' }),
     h('h1', { class: 'screen-title', text: '건반 탐색' }),
-    h('p', { class: 'screen-sub', text: '건반을 눌러 소리를 들어 보고, 음 이름과 규칙을 확인해 보세요. 여기서는 무엇을 눌러도 괜찮아요.' })
+    h('p', { class: 'screen-sub', text: '건반을 눌러 소리를 들어 보고, 악보를 골라 연주해 보세요. 여기서는 무엇을 눌러도 괜찮아요.' })
   );
   root.append(screenHead);
 
@@ -72,6 +83,28 @@ export function renderExplore(root, ctx) {
   toolbar.append(octWrap);
   card.append(toolbar);
 
+  /* ---------- 악보 고르기 (칩) ---------- */
+  const pickRow = h('div', { class: 'score-pick-row' });
+  const pickLabel = h('span', { class: 'sp-label', text: '악보' });
+  const pickScroll = h('div', { class: 'score-pick-scroll' });
+  pickRow.append(pickLabel, pickScroll);
+  card.append(pickRow);
+
+  const scoreHost = h('div', { class: 'exp-score-host' });
+  card.append(scoreHost);
+
+  /* ---------- 메트로놈 (건반 바로 위) ---------- */
+  const met = createMetronome({
+    bpm: Number(store.settings.metroBpm) || 80,
+    beats: [4, 3, 2].includes(Number(store.settings.metroBeats)) ? Number(store.settings.metroBeats) : 4,
+    meters: [4, 3, 2],
+    onChange: ({ bpm, beats }) => {
+      store.setSetting('metroBpm', bpm);
+      store.setSetting('metroBeats', beats);
+    },
+  });
+  card.append(h('div', { class: 'metro-strip' }, met.el));
+
   const kbWrap = h('div', { class: 'keyboard-wrap' });
   card.append(kbWrap);
 
@@ -81,7 +114,7 @@ export function renderExplore(root, ctx) {
   );
   card.append(legend);
 
-  const quickRow = h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '14px' } });
+  const quickRow = h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '10px' } });
   const scaleBtn = h('button', { class: 'btn btn-sm', type: 'button' }, icon('play'), '낮은 소리부터 높은 소리까지');
   scaleBtn.addEventListener('click', () => {
     const oc = kb.getRange().octaves;
@@ -94,9 +127,62 @@ export function renderExplore(root, ctx) {
   quickRow.append(scaleBtn);
   card.append(quickRow);
 
-  card.append(h('p', { class: 'tiny muted mt-12', text: '검은 건반도 눌러 보세요. 흰 건반과 다른 색의 소리가 나요.' }));
-
   root.append(card);
+
+  /* ---------- 소리 찾기 카드 (켜기/끄기) ---------- */
+  const gameCard = h('div', { class: 'card find-card' + (findOn ? '' : ' is-off') });
+
+  const findToggle = h('button', { class: 'toggle find-toggle', type: 'button', 'aria-pressed': findOn ? 'true' : 'false' },
+    h('span', { class: 'tsw' }), h('span', { class: 'tg-txt', text: findOn ? '켜짐' : '꺼짐' }));
+  findToggle.addEventListener('click', () => setFind(!findOn));
+
+  const findHead = h('div', { class: 'find-head' },
+    h('div', { class: 'find-title-box' },
+      h('div', { class: 'find-title' }, h('span', { class: 'find-ic', text: '🔎' }), '소리 찾기'),
+      h('div', { class: 'find-desc', text: '불러 주는 음을 건반에서 찾아 눌러 보세요.' })
+    ),
+    findToggle
+  );
+  gameCard.append(findHead);
+
+  const mission = h('div', { class: 'mission' });
+  const missionIcon = h('span', { class: 'm-ic', text: '🔎' });
+  const missionLabel = h('div', { class: 'm-label', text: '찾아 주세요' });
+  const missionText = h('div', { class: 'm-text' });
+  mission.append(missionIcon, h('div', {}, missionLabel, missionText));
+  gameCard.append(mission);
+
+  const gameRow = h('div', { class: 'row', style: { marginTop: '10px' } });
+  const newBtn = h('button', { class: 'btn ghost btn-sm', type: 'button' }, '새 문제');
+  const score = h('span', { class: 'tiny muted', style: { marginLeft: 'auto' }, text: '찾은 음 0개' });
+  gameRow.append(newBtn, score);
+  gameCard.append(gameRow);
+  const gameFeed = h('div', { class: 'feedback-line' });
+  gameCard.append(gameFeed);
+
+  const findOffNote = h('div', { class: 'find-off-note' },
+    h('span', { text: '소리 찾기를 껐어요. 건반을 마음껏 눌러 자유롭게 연주해 보세요.' }),
+    h('button', { class: 'btn ghost btn-sm', type: 'button', text: '다시 켜기' })
+  );
+  findOffNote.querySelector('button').addEventListener('click', () => setFind(true));
+  gameCard.append(findOffNote);
+  root.append(gameCard);
+
+  function setFind(on) {
+    findOn = !!on;
+    store.setSetting('exploreFind', findOn);
+    findToggle.setAttribute('aria-pressed', findOn ? 'true' : 'false');
+    findToggle.querySelector('.tg-txt').textContent = findOn ? '켜짐' : '꺼짐';
+    gameCard.classList.toggle('is-off', !findOn);
+    if (!findOn) {
+      gameFeed.textContent = '';
+      missionIcon.textContent = '🔎';
+      if (kb) kb.clearHint();
+    } else {
+      newTarget();
+    }
+    updateModePill();
+  }
 
   /* ---------- 음 높이 ---------- */
   const pitchCard = h('div', { class: 'pitch-card' });
@@ -147,27 +233,6 @@ export function renderExplore(root, ctx) {
     : null;
   if (plotRO) plotRO.observe(plot);
 
-  /* ---------- 건반 찾기 놀이 ---------- */
-  const gameCard = h('div', { class: 'card' });
-  gameCard.append(h('div', { class: 'card-title', text: '특정 건반 찾기' }));
-  gameCard.append(h('p', { class: 'card-desc', text: '불러 주는 음을 건반에서 찾아 눌러 보세요. 맞히면 다음 문제가 나와요.' }));
-
-  const mission = h('div', { class: 'mission' });
-  const missionIcon = h('span', { class: 'm-ic', text: '🔎' });
-  const missionLabel = h('div', { class: 'm-label', text: '찾아 주세요' });
-  const missionText = h('div', { class: 'm-text' });
-  mission.append(missionIcon, h('div', {}, missionLabel, missionText));
-  gameCard.append(mission);
-
-  const gameRow = h('div', { class: 'row', style: { marginTop: '12px' } });
-  const newBtn = h('button', { class: 'btn ghost btn-sm', type: 'button' }, '새 문제');
-  const score = h('span', { class: 'tiny muted', style: { marginLeft: 'auto' }, text: '찾은 음 0개' });
-  gameRow.append(newBtn, score);
-  gameCard.append(gameRow);
-  const gameFeed = h('div', { class: 'feedback-line' });
-  gameCard.append(gameFeed);
-  root.append(gameCard);
-
   /* ---------- 건반 ---------- */
   let kb = null;
 
@@ -192,16 +257,17 @@ export function renderExplore(root, ctx) {
         history.push(midi);
         if (history.length > 18) history.shift();
         drawPitch();
-        checkFind(midi);
+        if (findOn) checkFind(midi);
       },
     });
     kbWrap.append(kb.el);
     octLabel.textContent = `C${octaveOf(startMidi)}`;
-    if (target == null || !inRange(target)) newTarget();
+    if (findOn && (target == null || !inRange(target))) newTarget();
     updateMission();
   }
 
   function inRange(midi) {
+    if (!kb) return false;
     const r = kb.getRange();
     return midi >= r.startMidi && midi <= r.startMidi + r.octaves * 12;
   }
@@ -214,7 +280,7 @@ export function renderExplore(root, ctx) {
     history = [];
     drawPitch();
     rebuildKeyboard();
-    newTarget();
+    if (findOn) newTarget();
   }
 
   function newTarget() {
@@ -228,11 +294,13 @@ export function renderExplore(root, ctx) {
     tries = 0;
     updateMission();
     gameFeed.textContent = '';
+    missionIcon.textContent = '🔎';
     if (kb) kb.clearHint();
   }
 
   function updateMission() {
     missionText.innerHTML = '';
+    if (target == null) return;
     missionText.append(h('b', { text: noteLabel(target, style) }));
     if (showLabels) {
       missionText.append(h('span', { class: 'tiny muted', text: `  ${fullNoteName(target, style)}` }));
@@ -240,7 +308,7 @@ export function renderExplore(root, ctx) {
   }
 
   function checkFind(midi) {
-    if (target == null) return;
+    if (!findOn || target == null) return;
     if (midi === target) {
       foundCount++;
       score.textContent = `찾은 음 ${foundCount}개`;
@@ -264,6 +332,107 @@ export function renderExplore(root, ctx) {
   rebuildKeyboard();
   drawPitch();
 
+  /* ---------- 악보 고르기 ---------- */
+  let scoreLine = null;
+  const pickBtns = new Map();
+
+  function buildPicks() {
+    const none = h('button', { class: 'score-chip' + (songWeek == null ? ' on' : ''), type: 'button', text: '악보 없이' });
+    none.addEventListener('click', () => selectSong(null));
+    pickBtns.set('none', none);
+    pickScroll.append(none);
+    REPERTOIRE.forEach((s) => {
+      const b = h('button', { class: 'score-chip' + (songWeek === s.week ? ' on' : ''), type: 'button' },
+        h('b', { text: `${s.week}주` }), s.title.replace(' (오선 악보)', '').replace(' (리듬)', ''));
+      b.addEventListener('click', () => selectSong(s.week));
+      pickBtns.set(s.week, b);
+      pickScroll.append(b);
+    });
+  }
+
+  function paintPicks() {
+    pickBtns.forEach((b, k) => {
+      const on = k === 'none' ? songWeek == null : k === songWeek;
+      b.classList.toggle('on', on);
+    });
+    const active = Array.from(pickBtns.values()).find((b) => b.classList.contains('on'));
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function selectSong(week, { silent = false } = {}) {
+    songWeek = week || null;
+    if (!silent) store.setSetting('exploreSong', songWeek == null ? 0 : songWeek);
+    paintPicks();
+    if (scoreLine) { scoreLine.destroy(); scoreLine = null; }
+    scoreHost.innerHTML = '';
+    scoreHost.classList.toggle('is-empty', !songWeek);
+    updateModePill();
+
+    if (!songWeek) {
+      if (kb) {
+        kb.setHints([]);
+        kb.setRange({ octaves: preferredOctaves(), startMidi: startMidi });
+      }
+      octWrap.hidden = false;
+      return;
+    }
+    const song = repertoireForWeek(songWeek);
+    scoreLine = createScoreLine({
+      song,
+      labels: true,
+      onMeasure: (mi) => playMeasurePreview(song, mi),
+    });
+    scoreHost.append(scoreLine.el);
+    met.setBeats(song.meter || 4);
+    met.setBpm(song.tempo || 80);
+
+    if (kb) {
+      const span = noteSpanOf(song.notes) || { lo: 60, hi: 72 };
+      const range = rangeForNotes(span.lo, span.hi);
+      kb.setRange(range);
+      startMidi = range.startMidi;
+      octLabel.textContent = `C${octaveOf(startMidi)}`;
+      kb.clearHint();
+    }
+    /* 악보를 고르면 곡 음역에 맞춰 건반을 고정하므로 옥타브 이동 줄은 숨깁니다. */
+    octWrap.hidden = true;
+    if (findOn && (target == null || !inRange(target))) newTarget();
+  }
+
+  function playMeasurePreview(song, mi) {
+    const meter = song.meter || 4;
+    const events = songEvents(song);
+    const start = mi * meter;
+    const evs = events.filter((e) => (e.at || 0) >= start && (e.at || 0) < start + meter)
+      .map((e) => ({ ...e, at: (e.at || 0) - start }));
+    if (!evs.length) return;
+    audio.stopAll();
+    audio.playRhythm({
+      events: evs, measures: 1, beatsPerMeasure: meter, bpm: met.bpm,
+      countIn: meter,
+      click: !met.isOn,
+      onEvent: (ev) => {
+        (ev.midis || [ev.midi]).forEach((m) => {
+          if (kb) kb.light(m, 340);
+          if (scoreLine) scoreLine.flashMidi(m, 360);
+        });
+      },
+    });
+  }
+
+  /* ---------- 모드 표시 (자유 연주 / 소리 찾기) ---------- */
+  const modePill = h('span', { class: 'pill mode-pill' });
+  screenHead.querySelector('.eyebrow').append('  ', modePill);
+  function updateModePill() {
+    const free = !findOn;
+    modePill.textContent = free ? '자유 연주' : '소리 찾기';
+    modePill.classList.toggle('sage', free);
+  }
+
+  buildPicks();
+  selectSong(songWeek, { silent: true });
+  updateModePill();
+
   /* ---------- 도 위치 안내 ---------- */
   const help = h('div', { class: 'card' });
   help.append(h('div', { class: 'card-title', text: '도는 어디에 있을까요?' }));
@@ -279,7 +448,10 @@ export function renderExplore(root, ctx) {
   return () => {
     window.removeEventListener('resize', onResize);
     if (plotRO) plotRO.disconnect();
+    if (scoreLine) scoreLine.destroy();
+    met.destroy();
     if (kb) kb.destroy();
     audio.stopAll();
+    root.classList.remove('explore-screen');
   };
 }

@@ -100,6 +100,7 @@ function render(tab, opts = {}) {
   setTab(tab);
   updateBadge();
   view.innerHTML = '';
+  view.classList.toggle('is-song', tab === 'song');
   window.scrollTo(0, 0);
 
   if (tab === 'home') {
@@ -165,8 +166,21 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) audio.stopAll();
 });
 
+/* ---------- PWA: 홈 화면 설치 · 오프라인 실행 ---------- */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(new URL('../sw.js', import.meta.url), { scope: './' })
+      .catch(() => { /* 등록 실패해도 앱은 그대로 동작합니다 */ });
+  });
+}
+
 bindOverlayDismiss();
 render('home');
 
 /* 검증용 (앱 동작에는 영향 없음) */
-window.__PIANO__ = { store, audio, course: COURSE, state, go, openLesson, openSong: ctx.openSong, setWeek: ctx.setWeek };
+window.__PIANO__ = {
+  store, audio, course: COURSE, state, go, openLesson,
+  openSong: ctx.openSong, setWeek: ctx.setWeek,
+  get cleanup() { return cleanup; },
+};

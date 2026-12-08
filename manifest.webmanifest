@@ -1,0 +1,55 @@
+{
+  "name": "은서의 피아노 첫걸음",
+  "short_name": "은서 피아노",
+  "description": "첫 피아노 수업 · Day 1~98. 소리를 듣고, 건반을 찾고, 오선에서 음을 읽고, 양손 연주와 화음으로 나만의 곡을 만드는 어린이 피아노 첫걸음.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FBF7F0",
+  "theme_color": "#FBF7F0",
+  "categories": ["education", "music"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "오늘의 수업",
+      "short_name": "수업",
+      "url": "./",
+      "description": "오늘의 피아노 수업 이어서 하기"
+    }
+  ]
+}
