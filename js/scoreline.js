@@ -250,8 +250,9 @@ export function createScoreLine(opts = {}) {
     const y = yFor(step);
     const beats = nt.beats ?? 1;
 
-    /* 덧줄 */
-    if (step < 0) {
+    /* 덧줄 — step 0 은 보표 바로 아래 첫 덧줄 자리(높은음자리표의 가운데 도)라
+       줄 하나가 있어야 합니다. */
+    if (step <= 0) {
       for (let s = 0; s >= step; s -= 2) {
         g.append(svgNode('line', { x1: x - 11, y1: yFor(s), x2: x + 11, y2: yFor(s), class: 'sl-ledger' }));
       }

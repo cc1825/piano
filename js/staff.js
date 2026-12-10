@@ -265,8 +265,9 @@ export function createStaff(opts = {}) {
     const y = yForStep(it.step, staff.bottom);
     const g = svgNode('g', { class: 'staff-note', 'data-index': i, 'data-midi': it.midi });
 
-    /* 덧줄 */
-    if (it.step < 0) {
+    /* 덧줄 — step 0 은 첫째 줄 아래 첫 덧줄 자리(높은음자리표의 가운데 도)라
+       줄 하나가 있어야 합니다. */
+    if (it.step <= 0) {
       for (let s = 0; s >= it.step; s -= 2) {
         g.append(svgNode('line', { x1: x - 12, y1: yForStep(s, staff.bottom), x2: x + 12, y2: yForStep(s, staff.bottom), class: 'staff-ledger' }));
       }
@@ -306,9 +307,14 @@ export function createStaff(opts = {}) {
     }));
 
     if (labels) {
-      const ly = grand
+      /* 계이름은 보표 아래에 붙입니다. 보표 밖(아래)으로 내려간 음은
+         음표 머리·덧줄과 글자가 겹치지 않게 그만큼 더 아래에 붙입니다. */
+      const baseLy = grand
         ? (it.clef === 'bass' ? clefs[1].bottom + 22 : clefs[0].bottom + 34)
         : staff.bottom + 20;
+      /* 아래로 내려갈 자리가 없으면(보표 맨 아래 음) 음표 위에 붙입니다. */
+      const below = Math.max(baseLy, y + 22);
+      const ly = below <= vbY + vbH - 8 ? below : y - 18;
       const t = svgNode('text', {
         x, y: ly,
         'text-anchor': 'middle', class: 'staff-label',
