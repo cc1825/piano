@@ -303,7 +303,7 @@ export function createScoreLine(opts = {}) {
     if (labelsOn) {
       /* 계이름은 오선 아래 한 줄에 나란히 붙입니다. 오선 아래로 많이 내려간 음은
          (라3·솔3 처럼 두 줄 이상 아래) 음표·덧줄과 겹치지 않도록 한 줄 더 아래에 붙입니다. */
-      const labelY = y > BOTTOM + 12 ? BOTTOM + 40 : BOTTOM + 22;
+      const labelY = y > BOTTOM + 8 ? BOTTOM + 40 : BOTTOM + 22;
       const t = svgNode('text', {
         x, y: labelY, 'text-anchor': 'middle', class: 'sl-label',
         style: `font-size:${labelSize()}px`,
