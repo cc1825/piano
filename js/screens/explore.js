@@ -61,6 +61,10 @@ export function renderExplore(root, ctx) {
   });
   toolbar.append(nameSeg);
 
+  /* 그룹 강조 · 서스테인 · 음역대는 한 묶음으로 붙여 둡니다.
+     좁은 화면에서도 음역대 조절이 서스테인 바로 옆에 남도록 묶어서 줄을 바꿉니다. */
+  const switchRow = h('div', { class: 'kbd-switches' });
+
   const groupBtn = h('button', { class: 'toggle', type: 'button', 'aria-pressed': groups ? 'true' : 'false' },
     h('span', { class: 'tsw' }), '그룹 강조');
   groupBtn.addEventListener('click', () => {
@@ -71,7 +75,6 @@ export function renderExplore(root, ctx) {
     legend.style.display = groups ? 'flex' : 'none';
     store.setSetting('showGroups', groups);
   });
-  toolbar.append(groupBtn);
 
   /* 서스테인(페달) — 기본은 꺼짐. 켜면 손을 떼도 음이 길게 울립니다. */
   let sustainOn = false;
@@ -84,7 +87,7 @@ export function renderExplore(root, ctx) {
     audio.setSustain(sustainOn);
   });
   sustainBtn.classList.add('sustain-toggle');
-  toolbar.append(sustainBtn);
+  switchRow.append(groupBtn, sustainBtn);
 
   const octWrap = h('div', { class: 'octave-ctl' });
   const octDown = h('button', { type: 'button', 'aria-label': '한 옥타브 낮게', text: '−' });
@@ -93,7 +96,9 @@ export function renderExplore(root, ctx) {
   octDown.addEventListener('click', () => shiftOctave(-1));
   octUp.addEventListener('click', () => shiftOctave(1));
   octWrap.append(octDown, octLabel, octUp);
-  toolbar.append(octWrap);
+  /* 서스테인 토글 바로 옆에 음역대(옥타브) 조절을 붙입니다. */
+  switchRow.append(octWrap);
+  toolbar.append(switchRow);
   card.append(toolbar);
 
   /* ---------- 악보 고르기 (칩) ---------- */

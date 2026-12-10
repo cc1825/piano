@@ -20,7 +20,7 @@ const GAP = 10;            // 오선 줄 간격
 const STEP = GAP / 2;
 const BOTTOM = 58;         // 첫째 줄(step 2) y
 const TOP = BOTTOM - GAP * 4;
-const H = 92;
+const H = 104;             // 아래 계이름·낮은 음 자리까지 담을 높이
 const X0 = 84;             // 첫 마디 시작 x (자리표·박자표 뒤)
 const END = 14;
 const CLEF_LEFT = 27;
@@ -158,9 +158,12 @@ export function createScoreLine(opts = {}) {
     /* 자리표 */
     const clefs = svgNode('g', { class: 'sl-clefs' });
     if (clef === 'bass') {
+      /* 낮은음자리표의 두 점과 고리는 넷째 줄(F3)을 사이에 둡니다.
+         한 줄 악보는 BOTTOM 이 첫째 줄(아래)이므로 넷째 줄은 BOTTOM - GAP*3 입니다.
+         (예전에는 BOTTOM - GAP 으로 두어 자리표가 두 줄(20단위) 아래로 처져 있었습니다.) */
       clefs.append(svgNode('path', {
         d: BASS_CLEF_PATH,
-        transform: bassClefTransform({ left: CLEF_LEFT, fLineY: BOTTOM - GAP, gap: GAP }),
+        transform: bassClefTransform({ left: CLEF_LEFT, fLineY: BOTTOM - GAP * 3, gap: GAP }),
         class: 'sl-clef',
       }));
     } else {
@@ -297,8 +300,11 @@ export function createScoreLine(opts = {}) {
     }
 
     if (labelsOn) {
+      /* 계이름은 오선 아래 한 줄에 나란히 붙입니다. 오선 아래로 많이 내려간 음은
+         (라3·솔3 처럼 두 줄 이상 아래) 음표·덧줄과 겹치지 않도록 한 줄 더 아래에 붙입니다. */
+      const labelY = y > BOTTOM + 12 ? BOTTOM + 40 : BOTTOM + 22;
       const t = svgNode('text', {
-        x, y: BOTTOM + 22, 'text-anchor': 'middle', class: 'sl-label',
+        x, y: labelY, 'text-anchor': 'middle', class: 'sl-label',
         style: `font-size:${labelSize()}px`,
       });
       t.textContent = noteLabel(nt.midi);
